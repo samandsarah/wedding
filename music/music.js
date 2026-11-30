@@ -543,6 +543,14 @@
         showResults([], null);
         return;
       }
+      if ((provider === 'youtube' && /[?&]list=/.test(url) && !/[?&]v=/.test(url)) ||
+          (provider === 'soundcloud' && /\/sets\//.test(url))) {
+        setPendingLink(null);
+        showResults([], null);
+        searchStatus('We can open Spotify playlists and albums. For ' + PROVIDER_NAMES[provider]
+          + ', paste one song at a time or type its name.', true);
+        return;
+      }
       var res = await sb.rpc('music_link_info', { p_url: url });
       if (seq !== searchSeq) return;
       var info = (res && res.data) || {};
@@ -554,6 +562,13 @@
       if (!info.ok) {
         showResults([], null);
         searchStatus(info.error === 'slow_down' ? MESSAGES.slow_down : 'We could not read that link. Try typing the song name.', true);
+        return;
+      }
+      if (info.tracks && info.tracks.length) {
+        setPendingLink(null);
+        showResults([], null);
+        searchStatus('');
+        showPicker(info);
         return;
       }
       var asIs = { title: info.title, artist: info.artist || null, art_url: info.thumbnail || null,
@@ -647,6 +662,122 @@
     box.hidden = false;
     $('results').hidden = true;
     note.focus();
+  }
+
+  // A pasted Spotify playlist or album: tick songs; each one is added as its own song (with its
+  // Spotify link and preview clip). state.can_add caps the ticks; music_add enforces the limits.
+  function spotifyTrackId(url) { var m = /\/track\/([A-Za-z0-9]+)/.exec(url || ''); return m ? m[1] : null; }
+
+  function showPicker(info) {
+    var tracks = info.tracks;
+    var onList = {};
+    (state ? state.items : []).forEach(function (i) {
+      var id = i.links && spotifyTrackId(i.links.spotify);
+      if (id) onList[id] = i;
+    });
+    var limit = state && typeof state.can_add === 'number' ? state.can_add : tracks.length;
+    var rows = [];
+    var hint = h('p', { className: 'mu-pl-hint' });
+    var all = h('button', { type: 'button', className: 'mu-pl-all' });
+    var ul = h('ul', { className: 'mu-pl-list' });
+    var add = h('button', { type: 'submit', className: 'cb-btn' });
+    var cancel = h('button', { type: 'button', className: 'cb-btn cb-btn-light', text: 'Cancel', onclick: hideChosen });
+    var status = h('p', { className: 'cb-status', role: 'status' });
+    var form = h('form', { className: 'cb-form mu-pl-form', novalidate: true },
+      h('div', { className: 'mu-chosen-actions' }, add, cancel), status);
+
+    tracks.forEach(function (t) {
+      var have = onList[spotifyTrackId(t.url)];
+      var done = !!(have && have.mine);
+      var box = h('input', { type: 'checkbox' });
+      box.addEventListener('change', update);
+      rows.push({ box: box, track: t, done: done });
+      ul.appendChild(h('li', null, h('label', { className: done ? 'is-done' : null }, box,
+        h('span', { className: 'mu-text' },
+          h('span', { className: 'mu-title' }, t.title, t.explicit ? h('span', { className: 'mu-e', text: 'E' }) : null),
+          h('span', { className: 'mu-artist', text: [t.artist, done ? 'already yours' : have ? 'on the list: adds your vote' : null]
+            .filter(Boolean).join(' · ') })))));
+    });
+    var open = rows.filter(function (r) { return !r.done; });
+
+    function picked() { return rows.filter(function (r) { return r.box.checked; }); }
+    function update() {
+      var n = picked().length;
+      var full = n >= limit;
+      rows.forEach(function (r) { if (!r.box.checked) r.box.disabled = r.done || full; });
+      add.textContent = n ? (LIST === 'live' ? 'Request ' : 'Add ') + plural(n, 'song') : 'Tick some songs';
+      add.disabled = !n;
+      all.hidden = limit <= 0 || !open.length;
+      all.textContent = n ? 'Clear' : limit >= open.length ? 'Tick all' : 'Tick the first ' + limit;
+      hint.textContent = limit <= 0 ? (LIST === 'live' ? MESSAGES.slow_down : MESSAGES.too_many_suggestions)
+        : !open.length ? 'You already have every song on this list.'
+        : limit < open.length ? (n ? n + ' of ' + limit + ' ticked.' : 'You can add ' + plural(limit, 'more song') + '. Tick your favourites.')
+        : 'Tick the songs you want on the playlist.';
+    }
+    all.addEventListener('click', function () {
+      if (picked().length) rows.forEach(function (r) { r.box.checked = false; });
+      else open.slice(0, Math.max(0, limit)).forEach(function (r) { r.box.checked = true; });
+      update();
+    });
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!state || !state.player_id) { openPlayerDialog(); return; }
+      var list = picked().map(function (r) { return r.track; });
+      if (!list.length) return;
+      add.disabled = all.disabled = cancel.disabled = true;
+      rows.forEach(function (r) { r.box.disabled = true; });
+      var added = 0, votes = 0, failed = 0, stop = null;
+      for (var k = 0; k < list.length; k++) {
+        setStatus(status, 'Adding ' + (k + 1) + ' of ' + list.length + '…');
+        var t = list[k];
+        var item = { title: t.title, artist: t.artist || null, explicit: !!t.explicit, kind: 'track', links: { spotify: t.url } };
+        if (t.preview) item.preview_url = t.preview;
+        var res;
+        try {
+          res = await sb.rpc('music_add', { p_player: state.player_id, p_list: LIST, p_item: item, p_note: null });
+        } catch (err) {
+          res = { error: err };
+        }
+        if (res.error) {
+          var m = String(res.error.message || res.error);
+          if (/too_many_suggestions|slow_down|list_closed|not_admitted|not_your_player|fetch|network|Load failed/i.test(m)) {
+            stop = friendly(res.error);
+            break;
+          }
+          failed++;
+          continue;
+        }
+        var d = res.data || {};
+        if (d.new) added++;
+        else if (!d.already_voted) votes++;
+      }
+      var parts = [];
+      if (added) parts.push((LIST === 'live' ? 'Requested ' : 'Added ') + plural(added, 'song') + '!');
+      if (votes) parts.push(votes === 1 ? '1 was already on the list, so we added your vote.'
+        : votes + ' were already on the list, so we added your votes.');
+      if (failed) parts.push(plural(failed, 'song') + ' could not be added.');
+      if (stop) parts.push(stop);
+      hideChosen();
+      $('song-query').value = '';
+      showResults([], null);
+      setPendingLink(null);
+      searchStatus(parts.join(' ') || 'Nothing new to add.', !!stop && !added && !votes);
+      await refresh();
+    });
+
+    var box = $('chosen');
+    box.replaceChildren(
+      h('div', { className: 'mu-chosen-head' }, art(info.thumbnail),
+        h('div', { className: 'mu-text' },
+          h('span', { className: 'mu-title', text: info.title }),
+          h('span', { className: 'mu-artist', text: [info.artist, (tracks.length >= 100 ? 'First 100 songs' : plural(tracks.length, 'song'))]
+            .filter(Boolean).join(' · ') }),
+          h('span', { className: 'mu-by', text: 'Spotify ' + (info.kind === 'album' ? 'album' : 'playlist') }))),
+      h('div', { className: 'mu-pl-tools' }, hint, all), ul, form);
+    box.hidden = false;
+    $('results').hidden = true;
+    update();
   }
 
   function hideChosen() {
