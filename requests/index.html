@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0c4f45">
+  <meta name="description" content="Request songs from the DJ at Sarah and Sam's wedding.">
+  <link rel="icon" href="../assets/cat.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../cats/cats.css">
+  <link rel="stylesheet" href="../music/music.css">
+  <title>Song Requests · Sarah &amp; Sam</title>
+</head>
+<body data-list="live">
+  <a class="cb-skip" href="#main">Skip to the requests</a>
+
+  <header class="cb-bar">
+    <a class="cb-back" href="../">Sarah <i>&amp;</i> Sam</a>
+    <button type="button" class="cb-chip" id="player-chip" hidden aria-haspopup="dialog">
+      <span class="cb-chip-label">Requesting as</span>
+      <span id="player-chip-name"></span>
+      <span aria-hidden="true">▾</span>
+    </button>
+  </header>
+
+  <main id="main">
+    <section class="cb-hero mu-hero" aria-labelledby="title">
+      <div class="cb-hero-bg" aria-hidden="true"></div>
+      <div class="cb-hero-inner">
+        <span class="mu-note-icon" aria-hidden="true">♫</span>
+        <p class="cb-kicker">Live from the reception</p>
+        <h1 id="title">Song requests</h1>
+        <p class="cb-lede">Ask the DJ for a song, or heart someone else’s request to bump it up the list.</p>
+        <p class="mu-closed" id="closed-note" hidden>Requests open at dinner on Saturday. Until then, <a href="../songs/">suggest songs for the playlist</a>.</p>
+        <p class="cb-conn" id="conn" role="status" hidden></p>
+      </div>
+    </section>
+
+    <p class="mu-screen-banner">Request a song at <b>samandsarah.us/requests</b></p>
+
+    <section class="cb-card cb-center" id="view-loading">
+      <p>Loading the requests…</p>
+    </section>
+
+    <section class="cb-card" id="view-join" hidden aria-labelledby="join-title">
+      <h2 id="join-title">Join in</h2>
+      <p>This page is for Sarah &amp; Sam’s wedding guests. Scan the QR code on your table, or type the guest code here (it is the same code as Cat Bingo).</p>
+      <form id="join-form" class="cb-form" novalidate>
+        <label for="join-code">Guest code</label>
+        <input id="join-code" name="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        <button type="submit" class="cb-btn">Join</button>
+        <p class="cb-status" id="join-status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="cb-card" id="view-player" hidden aria-labelledby="player-title">
+      <h2 id="player-title">What should we call you?</h2>
+      <p>Your name shows next to the songs you request.</p>
+      <form id="player-form" class="cb-form" novalidate>
+        <label for="player-name">Your name</label>
+        <input id="player-name" name="player-name" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" required>
+        <button type="submit" class="cb-btn">Continue</button>
+        <p class="cb-status" id="player-status" role="status"></p>
+      </form>
+    </section>
+
+    <div id="view-app" hidden>
+      <section class="cb-card mu-add" id="add-card" aria-labelledby="add-title">
+        <h2 id="add-title">Request a song</h2>
+        <p>Search by song or artist, or paste a link from Spotify, Apple Music, YouTube, Tidal or SoundCloud.</p>
+        <form id="search-form" class="cb-form" role="search" novalidate>
+          <label for="song-query">Song, artist, or link</label>
+          <input id="song-query" name="song-query" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+        </form>
+        <div id="pending-link" hidden></div>
+        <p class="cb-status" id="search-status" role="status" aria-live="polite"></p>
+        <ul class="mu-results" id="results"></ul>
+        <div class="mu-chosen" id="chosen" hidden></div>
+      </section>
+
+      <section class="cb-section" id="now-section" hidden aria-label="Now playing">
+        <div id="now-playing"></div>
+      </section>
+
+      <section class="cb-section" aria-labelledby="queue-title">
+        <div class="cb-head">
+          <h2 id="queue-title">Requested</h2>
+          <p>Most hearts first. The DJ picks what fits the moment.</p>
+        </div>
+        <p class="cb-status" id="list-status" role="status" aria-live="polite"></p>
+        <ul class="mu-list" id="queue"></ul>
+        <p class="cb-empty" id="queue-empty" hidden>No requests yet. What should we dance to?</p>
+      </section>
+
+      <section class="cb-section mu-played" id="played-section" hidden aria-labelledby="played-title">
+        <div class="cb-head">
+          <h2 id="played-title">Recently played</h2>
+        </div>
+        <ul class="mu-list" id="played"></ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="cb-footer">
+    <a href="../">Back to the wedding weekend</a>
+    <a href="../cats/">Cat Bingo</a>
+    <a href="dj.html" id="dj-link" hidden>DJ console</a>
+  </footer>
+
+  <dialog class="cb-dialog" id="player-dialog" aria-labelledby="player-dialog-title">
+    <form method="dialog" class="cb-dialog-close"><button aria-label="Close">×</button></form>
+    <h2 id="player-dialog-title">Who’s requesting?</h2>
+    <ul class="cb-player-list" id="player-list"></ul>
+    <form id="add-player-form" class="cb-form" novalidate>
+      <label for="new-player-name">Add someone else on this phone</label>
+      <input id="new-player-name" name="new-player-name" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" required>
+      <button type="submit" class="cb-btn cb-btn-light">Add</button>
+      <p class="cb-status" id="add-player-status" role="status"></p>
+    </form>
+  </dialog>
+
+  <script src="../cats/vendor/supabase-js-2.119.0.js"></script>
+  <script src="../cats/config.js"></script>
+  <script src="../music/music.js"></script>
+</body>
+</html>
