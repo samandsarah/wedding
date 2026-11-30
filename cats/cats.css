@@ -418,4 +418,5 @@ main { padding-bottom: 1rem; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+.cb-home span { display: inline-block; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 999px; padding: .15rem .55rem; color: #fff; background: var(--pink-deep); font: 850 .7rem var(--sans); white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
 .cb-map img { max-width: none; max-height: none; }

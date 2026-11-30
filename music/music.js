@@ -144,7 +144,7 @@
       return;
     }
     if (res.error) {
-      if (isNotAdmitted(res.error)) { stopPolling(); show('join'); return; }
+      if (isNotAdmitted(res.error)) { stopPolling(); state = null; await showEntry(); return; }
       connection('Could not reach the playlist (' + friendly(res.error) + '). Retrying…');
       return;
     }
@@ -191,6 +191,39 @@
     return m ? decodeURIComponent(m[1]) : null;
   }
 
+  // Sign in (anonymously) if needed and join the event. With the game code switched off in
+  // Review -> Settings, any code (even '') is accepted.
+  var openJoin = false;
+  var SCREEN_MODE = SCREEN;
+  async function enter(code, status) {
+    if (!(await currentUserId())) {
+      var signIn = await sb.auth.signInAnonymously();
+      if (signIn.error) {
+        setStatus(status, /disabled|not enabled/i.test(signIn.error.message) ? 'The game is not open yet.'
+          : /rate limit/i.test(signIn.error.message)
+            ? 'Lots of people are joining from this Wi-Fi right now. Try again in a few minutes, or switch to mobile data.'
+            : 'Could not start: ' + friendly(signIn.error), true);
+        return false;
+      }
+    }
+    var res = await sb.rpc('join_event', { p_code: code });
+    if (res.error) { setStatus(status, friendly(res.error), true); return false; }
+    if (!res.data.ok) { setStatus(status, MESSAGES[res.data.error] || res.data.error, true); return false; }
+    return true;
+  }
+  async function codeOptional() {
+    try {
+      var r = await sb.rpc('event_info');
+      return !!(r.data && r.data.code_required === false && r.data.joining_open);
+    } catch (e) { return false; }
+  }
+  // Not joined yet: show the code form, or (code switched off) go straight to "who's playing?".
+  async function showEntry() {
+    openJoin = await codeOptional();
+    if (openJoin && SCREEN_MODE) { if (await enter('', $('join-status'))) await refresh(); else show('join'); return; }
+    show(openJoin ? 'player' : 'join');
+  }
+
   async function join(code) {
     var status = $('join-status');
     var button = $('join-form').querySelector('button');
@@ -198,13 +231,7 @@
     button.disabled = true;
     setStatus(status, 'Joining…');
     try {
-      if (!(await currentUserId())) {
-        var signIn = await sb.auth.signInAnonymously();
-        if (signIn.error) { setStatus(status, 'Could not start: ' + friendly(signIn.error), true); return; }
-      }
-      var res = await sb.rpc('join_event', { p_code: code });
-      if (res.error) { setStatus(status, friendly(res.error), true); return; }
-      if (!res.data.ok) { setStatus(status, MESSAGES[res.data.error] || res.data.error, true); return; }
+      if (!(await enter(code, status))) return;
       setStatus(status, '');
       await refresh();
     } catch (e) {
@@ -242,9 +269,18 @@
     }
   }
 
-  $('player-form').addEventListener('submit', function (e) {
+  $('player-form').addEventListener('submit', async function (e) {
     e.preventDefault();
-    createPlayer($('player-name').value, $('player-status'), e.target.querySelector('button'));
+    var button = e.target.querySelector('button');
+    if (openJoin && !state) {
+      if (!$('player-name').value.trim()) { setStatus($('player-status'), 'Type a name first.', true); return; }
+      button.disabled = true;
+      setStatus($('player-status'), 'Joining…');
+      var ok = await enter('', $('player-status'));
+      button.disabled = false;
+      if (!ok) return;
+    }
+    createPlayer($('player-name').value, $('player-status'), button);
   });
   $('add-player-form').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -632,7 +668,7 @@
       await join(code);
       return;
     }
-    if (!(await currentUserId())) { show('join'); return; }
+    if (!(await currentUserId())) { await showEntry(); return; }
     await refresh();
   })();
 })();

@@ -143,6 +143,8 @@
       h('strong', { text: s.player || '?' }), s.scout ? h('span', { className: 'rv-scout', text: 'scout' }) : null,
       ' · ' + ago(s.received_at) + ' · ' + statusText
       + (s.attempts > 1 ? ' · attempt ' + s.attempts : '') + (s.gallery_hidden ? ' · hidden from gallery' : ''),
+      s.lat == null && s.loc_source ? ' · 📍 ' + (s.loc_source === 'device' ? 'phone' : 'photo')
+        + ' location outside the map area (not kept)' : null,
       s.lat != null ? h('a', {
         href: 'https://www.openstreetmap.org/?mlat=' + s.lat + '&mlon=' + s.lng + '#map=18/' + s.lat + '/' + s.lng,
         target: '_blank', rel: 'noopener',
@@ -333,6 +335,7 @@
       return h('label', { className: 'rv-toggle', for: 'set-' + key }, h('span', { text: label }), input);
     }
     p.appendChild(toggle('joining_open', 'New guests can join'));
+    p.appendChild(toggle('code_required', 'Guests need the game code to join (off: just a name)'));
     p.appendChild(toggle('uploads_open', 'Guests can upload photos'));
     p.appendChild(h('p', { className: 'rv-meta', text: 'Limits: ' + s.user_upload_cap + ' photos per phone, '
       + s.event_upload_cap + ' for the event, ' + s.max_players_per_device + ' players per phone.' }));
