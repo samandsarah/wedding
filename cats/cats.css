@@ -319,6 +319,7 @@ main { padding-bottom: 1rem; }
 .cb-photo-text { min-width: 0; }
 .cb-photo-text strong { display: block; font-size: .95rem; }
 .cb-photo-text small { color: var(--ink-soft); }
+.cb-photo-note { display: block; margin: .1rem 0 .15rem; color: var(--emerald); font-size: .88rem; font-style: italic; }
 .cb-pill { display: inline-block; margin-right: .35rem; border-radius: 999px; padding: .05rem .5rem; font: 850 .58rem var(--mono); letter-spacing: .08em; text-transform: uppercase; vertical-align: .1em; }
 .st-pending, .st-processing, .st-uploading { color: var(--ink); background: var(--cream); }
 .st-confirmed { color: #fff; background: var(--emerald); }

@@ -154,17 +154,19 @@
   }
 
   function actionsFor(s, current) {
+    var note = h('input', { placeholder: 'Note to guest (optional)', maxlength: '120' });
+    function noteVal() { return note.value.trim() || null; }
     var grid = h('div', { className: 'rv-cats' });
     data.cats.forEach(function (c) {
       grid.appendChild(h('button', {
         type: 'button',
         className: 'rv-cat' + (c.id === s.candidate ? ' is-candidate' : '') + (c.id === current ? ' is-current' : ''),
-        onclick: function (e) { call('admin_resolve', { p_submission: s.id, p_action: 'match', p_cat: c.id }, e.currentTarget); }
+        onclick: function (e) { call('admin_resolve', { p_submission: s.id, p_action: 'match', p_cat: c.id, p_note: noteVal() }, e.currentTarget); }
       }, img('cats', c.thumb, ''), c.name));
     });
     var name = h('input', { placeholder: 'Name (optional: leave blank so the finder names it)', maxlength: '24' });
-    var note = h('input', { placeholder: 'Note to guest (optional)', maxlength: '120' });
     return h('div', null,
+      h('div', { className: 'rv-actions' }, note),
       h('p', { className: 'rv-label', text: data.cats.length ? 'It is…' : 'No cats yet' }),
       grid,
       h('p', { className: 'rv-label', text: 'Or' }),
@@ -172,11 +174,11 @@
         h('button', { type: 'button', className: 'rv-btn', text: 'New cat',
           onclick: function (e) {
             if (!confirm('Create a new cat from this photo?')) return;
-            call('admin_resolve', { p_submission: s.id, p_action: 'new', p_name: name.value || null }, e.currentTarget);
+            call('admin_resolve', { p_submission: s.id, p_action: 'new', p_name: name.value || null, p_note: noteVal() }, e.currentTarget);
           } })),
-      h('div', { className: 'rv-actions' }, note,
+      h('div', { className: 'rv-actions' },
         h('button', { type: 'button', className: 'rv-btn warn', text: 'No cat / unusable',
-          onclick: function (e) { call('admin_resolve', { p_submission: s.id, p_action: 'reject', p_note: note.value || null }, e.currentTarget); } }),
+          onclick: function (e) { call('admin_resolve', { p_submission: s.id, p_action: 'reject', p_note: noteVal() }, e.currentTarget); } }),
         h('button', { type: 'button', className: 'rv-btn alt', text: 'Re-scan',
           onclick: function (e) { call('admin_resolve', { p_submission: s.id, p_action: 'retry' }, e.currentTarget); } })));
   }

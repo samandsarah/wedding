@@ -447,6 +447,7 @@
           h('img', { src: url || CAT_ICON, alt: '', loading: 'lazy', className: url ? null : 'is-placeholder' })),
         h('span', { className: 'cb-photo-text' },
           h('strong', { text: title }),
+          s.status === 'confirmed' && s.note ? h('span', { className: 'cb-photo-note', text: s.note }) : null,
           h('small', null,
             h('span', { className: 'cb-pill st-' + s.status, text: pill || s.status }),
             ago(s.received_at)))));
