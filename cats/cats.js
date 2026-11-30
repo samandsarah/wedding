@@ -1,0 +1,653 @@
+/* Ocean Park Cat Bingo: guest page.
+ * Talks to Supabase only through RPC functions and private Storage (see the cat-bingo repo).
+ * Every user-supplied string is rendered with textContent, never innerHTML.
+ */
+(function () {
+  'use strict';
+
+  var CFG = window.CAT_BINGO_CONFIG;
+  var sb = window.supabase.createClient(CFG.url, CFG.key, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'catbingo-auth' }
+  });
+
+  var PLAYER_KEY = 'catbingo.player';
+  var POLL_MS = 10000;
+  var MAX_EDGE = 1600;
+  var JPEG_QUALITY = 0.82;
+  var MAX_BYTES = 10 * 1024 * 1024;
+  var MAX_BATCH = 10;
+  var CAT_ICON = '../assets/cat.svg';
+
+  var state = null;                 // last get_state() result
+  var playerId = storageGet(PLAYER_KEY);
+  var tray = [];                    // photos being prepared/uploaded this session
+  var signed = new Map();           // "bucket/path" -> { url, exp }
+  var pollTimer = null;
+  var inFlight = null;
+  var again = false;
+  var noticeKey = '';
+  var expandedRows = new Set();     // leaderboard rows the user opened
+  var trayTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------------------------------------------------------------- small helpers
+
+  function storageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function storageSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v == null || v === false) return;
+        if (k === 'text') el.textContent = v;
+        else if (k === 'className') el.className = v;
+        else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+        else el.setAttribute(k, v === true ? '' : v);
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return el;
+  }
+
+  function newToken() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+
+  function setStatus(el, msg, isError) {
+    el.textContent = msg || '';
+    el.classList.toggle('is-error', !!isError);
+  }
+
+  function ago(iso) {
+    var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    return new Date(iso).toLocaleDateString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  }
+
+  var MESSAGES = {
+    not_your_player: 'That player belongs to another phone.',
+    uploads_closed: 'Uploads are closed. Thanks for playing!',
+    upload_missing: 'The upload did not finish. Tap Retry.',
+    bad_nickname: 'Nicknames need 1–24 characters (no < > { }).',
+    too_many_players: 'That is the most players for one phone.',
+    bad_name: 'Cat names need 1–24 characters (no < > { }).',
+    already_named: 'Someone already named this cat.',
+    not_discoverer: 'Only the first finder can name this cat.',
+    no_such_cat: 'That cat is no longer in the catalog.',
+    bad_code: 'That code did not work. Check the card and try again.',
+    too_many_attempts: 'Too many tries. Please wait 15 minutes.',
+    joining_closed: 'The game is closed to new players.',
+    network: 'No connection. Tap Retry when you are back online.'
+  };
+  function friendly(err) {
+    var m = (err && (err.message || err.error || err)) || 'Something went wrong';
+    m = String(m);
+    for (var k in MESSAGES) if (m.indexOf(k) !== -1) return MESSAGES[k];
+    if (/row-level security|403|Unauthorized/i.test(m)) return 'Upload limit reached, or uploads are closed.';
+    if (/too large|413|exceeded the maximum/i.test(m)) return 'That photo is too large (10 MB max).';
+    if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return MESSAGES.network;
+    return m;
+  }
+  function isNotAdmitted(err) { return !!err && /not_admitted|not_signed_in|JWT|jwt/.test(String(err.message || err)); }
+
+  // ---------------------------------------------------------------- views
+
+  function show(view) {
+    ['loading', 'join', 'player', 'game'].forEach(function (v) { $('view-' + v).hidden = v !== view; });
+    $('hero-game').hidden = view !== 'game';
+    $('player-chip').hidden = view !== 'game';
+    if (view !== 'game') $('howto').open = true;
+  }
+
+  function connection(msg) {
+    $('conn').hidden = !msg;
+    $('conn').textContent = msg || '';
+  }
+
+  // ---------------------------------------------------------------- session & state
+
+  async function currentUserId() {
+    var res = await sb.auth.getSession();
+    return res.data.session ? res.data.session.user.id : null;
+  }
+
+  function refresh() {
+    if (inFlight) { again = true; return inFlight; }
+    inFlight = doRefresh().finally(function () {
+      inFlight = null;
+      if (again) { again = false; refresh(); }
+    });
+    return inFlight;
+  }
+
+  async function doRefresh() {
+    var res;
+    try {
+      res = await sb.rpc('get_state', { p_player: playerId || null });
+    } catch (e) {
+      connection('No connection. We will keep trying.');
+      return;
+    }
+    if (res.error) {
+      if (isNotAdmitted(res.error)) { stopPolling(); show('join'); return; }
+      connection('Could not reach the game (' + friendly(res.error) + '). Retrying…');
+      return;
+    }
+    connection('');
+    state = res.data;
+    if (!state.player_id) {
+      if (state.players.length === 1) { setPlayer(state.players[0].id); return; }
+      if (state.players.length === 0) { stopPolling(); show('player'); return; }
+      show('game');
+      render();
+      openPlayerDialog();
+      startPolling();
+      return;
+    }
+    show('game');
+    render();
+    startPolling();
+  }
+
+  function setPlayer(id) {
+    playerId = id;
+    storageSet(PLAYER_KEY, id);
+    noticeKey = '';
+    refresh();
+  }
+
+  function startPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(function () { if (document.visibilityState === 'visible') refresh(); }, POLL_MS);
+  }
+  function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && pollTimer) refresh();
+  });
+
+  // ---------------------------------------------------------------- joining
+
+  function codeFromHash() {
+    var m = location.hash.match(/(?:^#|&)join=([^&]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  async function join(code) {
+    var status = $('join-status');
+    var button = $('join-form').querySelector('button');
+    show('join');
+    button.disabled = true;
+    setStatus(status, 'Joining…');
+    try {
+      if (!(await currentUserId())) {
+        var signIn = await sb.auth.signInAnonymously();
+        if (signIn.error) {
+          setStatus(status, /disabled|not enabled/i.test(signIn.error.message)
+            ? 'The game is not open yet.' : 'Could not start: ' + friendly(signIn.error), true);
+          return;
+        }
+      }
+      var res = await sb.rpc('join_event', { p_code: code });
+      if (res.error) { setStatus(status, friendly(res.error), true); return; }
+      if (!res.data.ok) { setStatus(status, MESSAGES[res.data.error] || res.data.error, true); return; }
+      setStatus(status, '');
+      await refresh();
+    } catch (e) {
+      setStatus(status, friendly(e), true);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  $('join-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var code = $('join-code').value.trim();
+    if (!code) { setStatus($('join-status'), 'Type the game code first.', true); return; }
+    join(code);
+  });
+
+  // ---------------------------------------------------------------- players
+
+  async function createPlayer(nickname, statusEl, button) {
+    nickname = nickname.trim();
+    if (!nickname) { setStatus(statusEl, 'Type a nickname first.', true); return false; }
+    button.disabled = true;
+    setStatus(statusEl, 'Saving…');
+    try {
+      var res = await sb.rpc('create_player', { p_nickname: nickname });
+      if (res.error) { setStatus(statusEl, friendly(res.error), true); return false; }
+      setStatus(statusEl, '');
+      setPlayer(res.data.id);
+      return true;
+    } catch (e) {
+      setStatus(statusEl, friendly(e), true);
+      return false;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  $('player-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    createPlayer($('player-name').value, $('player-status'), e.target.querySelector('button'));
+  });
+
+  $('add-player-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var ok = await createPlayer($('new-player-name').value, $('add-player-status'), e.target.querySelector('button'));
+    if (ok) { $('new-player-name').value = ''; $('player-dialog').close(); }
+  });
+
+  function openPlayerDialog() {
+    var list = $('player-list');
+    list.replaceChildren();
+    (state ? state.players : []).forEach(function (p) {
+      list.appendChild(h('li', null, h('button', {
+        type: 'button',
+        'aria-pressed': p.id === playerId ? 'true' : 'false',
+        text: p.name + (p.scout ? ' (scout)' : ''),
+        onclick: function () { $('player-dialog').close(); setPlayer(p.id); }
+      })));
+    });
+    setStatus($('add-player-status'), '');
+    if (!$('player-dialog').open) $('player-dialog').showModal();
+  }
+  $('player-chip').addEventListener('click', openPlayerDialog);
+
+  // ---------------------------------------------------------------- signed image URLs
+
+  async function signPaths(bucket, paths) {
+    var now = Date.now();
+    var need = paths.filter(function (p) {
+      var s = signed.get(bucket + '/' + p);
+      return p && (!s || s.exp - now < 5 * 60 * 1000);
+    });
+    need = Array.from(new Set(need));
+    if (!need.length) return;
+    try {
+      var res = await sb.storage.from(bucket).createSignedUrls(need, 3600);
+      (res.data || []).forEach(function (r) {
+        if (r.signedUrl && !r.error) signed.set(bucket + '/' + r.path, { url: r.signedUrl, exp: now + 3600 * 1000 });
+      });
+    } catch (e) { /* images fall back to the cat icon */ }
+  }
+  function signedUrl(bucket, path) {
+    var s = path && signed.get(bucket + '/' + path);
+    return s ? s.url : null;
+  }
+  function catImg(path, alt) {
+    var url = signedUrl('cats', path);
+    return h('img', { src: url || CAT_ICON, alt: alt || '', loading: 'lazy', className: url ? null : 'is-placeholder' });
+  }
+
+  // ---------------------------------------------------------------- rendering
+
+  async function render() {
+    var cats = state.cats;
+    var paths = cats.map(function (c) { return c.thumb; })
+      .concat(state.submissions.map(function (s) { return s.crop; }))
+      .filter(Boolean);
+    await signPaths('cats', paths);
+
+    var me = state.players.filter(function (p) { return p.id === state.player_id; })[0];
+    $('player-chip-name').textContent = me ? me.name + (me.scout ? ' · scout' : '') : '';
+    $('scout-note').hidden = !state.scout;
+    var found = cats.filter(function (c) { return c.found; }).length;
+    $('found-count').textContent = found;
+    $('cat-count').textContent = cats.length;
+    $('meter-fill').style.width = cats.length ? Math.round(100 * found / cats.length) + '%' : '0';
+    $('review-link').hidden = state.role !== 'organizer';
+
+    var closed = !state.uploads_open;
+    $('upload-label').classList.toggle('is-disabled', closed);
+    $('file-input').disabled = closed;
+    $('upload-hint').textContent = closed
+      ? 'Uploads are closed. Thanks for playing!'
+      : 'Choose photos from your library. Picking several at once is fine.';
+
+    renderNotices();
+    renderGrid();
+    renderPhotos();
+    renderBoard();
+  }
+
+  // Bingo card: the smallest k×k square (k >= 3) that fits every cat, the boss in the centre.
+  // Odd k: the boss takes the centre cell. Even k has no centre cell, so the boss takes the
+  // middle 2×2 block. Other cats fill the remaining cells in order; leftover cells stay empty.
+  function cardSize(n, hasBoss) {
+    var k = 3;
+    while ((hasBoss && k % 2 === 0 ? k * k - 3 : k * k) < n) k++;
+    return k;
+  }
+
+  function catTile(c) {
+    return h('button', {
+      type: 'button',
+      className: 'cb-cat' + (c.found ? ' is-found' : '') + (c.featured ? ' is-boss' : ''),
+      'aria-label': c.name + ', ' + (c.found ? 'found' : 'not found yet') + (c.featured ? ', the boss' : ''),
+      onclick: function () { openCat(c); }
+    },
+      catImg(c.thumb, ''),
+      c.featured ? h('span', { className: 'cb-boss', text: 'Boss' }) : null,
+      c.found ? h('span', { className: 'cb-stamp', 'aria-hidden': 'true', text: '✓' }) : null,
+      h('span', { className: 'cb-cat-name', text: c.named ? c.name : 'Mystery #' + c.number }));
+  }
+
+  function renderGrid() {
+    var grid = $('cat-grid');
+    var cats = state.cats;
+    grid.replaceChildren();
+    grid.hidden = !cats.length;
+    $('cat-empty').hidden = cats.length > 0;
+    if (!cats.length) return;
+    var boss = cats.filter(function (c) { return c.featured; })[0];
+    var k = cardSize(cats.length, !!boss);
+    var span = k % 2 ? 1 : 2;
+    var line = (k - span) / 2 + 1;   // first grid line of the centre block
+    grid.style.setProperty('--k', k);
+    var used = 0;
+    cats.forEach(function (c) {
+      var li = h('li', null, catTile(c));
+      if (c === boss) {
+        li.className = 'is-centre' + (span === 2 ? ' is-big' : '');
+        li.style.gridRow = line + ' / span ' + span;
+        li.style.gridColumn = line + ' / span ' + span;
+        used += span * span;
+      } else {
+        used += 1;
+      }
+      grid.appendChild(li);
+    });
+    for (; used < k * k; used++) grid.appendChild(h('li', { className: 'is-empty', 'aria-hidden': 'true' }));
+  }
+
+  function openCat(c) {
+    var img = $('cat-dialog-img');
+    img.replaceChildren(catImg(c.thumb, c.name));
+    $('cat-dialog-title').textContent = c.name;
+    $('cat-dialog-desc').textContent = c.description || (c.featured ? 'The boss of the neighborhood.' : '');
+    var facts = $('cat-dialog-facts');
+    facts.replaceChildren();
+    function fact(k, v) { facts.appendChild(h('dt', { text: k })); facts.appendChild(h('dd', { text: v })); }
+    fact('You', c.found ? 'Found ✓' : 'Not yet. Keep an eye out!');
+    if (c.first_finder) fact('First spotted by', c.first_finder);
+    fact('Found by', c.finders === 1 ? '1 player' : c.finders + ' players');
+    $('cat-dialog').showModal();
+  }
+
+  function renderNotices() {
+    var nameable = state.cats.filter(function (c) { return c.can_name; });
+    var key = state.player_id + ':' + nameable.map(function (c) { return c.id; }).join(',');
+    if (key === noticeKey) return;   // keep any half-typed name intact
+    noticeKey = key;
+    var box = $('notices');
+    box.replaceChildren();
+    nameable.forEach(function (c) {
+      var input = h('input', { id: 'name-' + c.id, maxlength: '24', autocomplete: 'off', required: true });
+      var status = h('p', { className: 'cb-status', role: 'status' });
+      var button = h('button', { type: 'submit', className: 'cb-btn cb-btn-pink', text: 'Name this cat' });
+      var form = h('form', { className: 'cb-form', novalidate: true },
+        h('label', { for: 'name-' + c.id, text: 'Cat name' }), input, button, status);
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var name = input.value.trim();
+        if (!name) { setStatus(status, 'Type a name first.', true); return; }
+        button.disabled = true;
+        setStatus(status, 'Saving…');
+        var res = await sb.rpc('name_cat', { p_player: state.player_id, p_cat: c.id, p_name: name });
+        button.disabled = false;
+        if (res.error) { setStatus(status, friendly(res.error), true); return; }
+        noticeKey = '';
+        refresh();
+      });
+      box.appendChild(h('article', { className: 'cb-notice' },
+        h('div', { className: 'cb-notice-row' },
+          h('div', null, (function () { var i = catImg(c.thumb, ''); i.className = 'cb-notice-img'; return i; })()),
+          h('div', null,
+            h('h3', { text: 'You discovered a new cat!' }),
+            h('p', { text: c.name + ' has no name yet. You found it first, so you get to name it.' }),
+            form))));
+    });
+  }
+
+  var STATUS_TEXT = {
+    pending: 'In line for the cat scanner',
+    processing: 'Scanning…',
+    needs_review: 'A human is double-checking',
+    rejected: 'No cat found',
+    failed: 'Could not read this photo'
+  };
+
+  function renderPhotos() {
+    var list = $('photo-list');
+    list.replaceChildren();
+    var subs = state.submissions;
+    $('photos-empty').hidden = subs.length > 0;
+    var previews = {};
+    tray.forEach(function (t) { if (t.preview) previews[t.id] = t.preview; });
+    subs.forEach(function (s) {
+      var url = signedUrl('cats', s.crop) || previews[s.token];
+      var title = s.status === 'confirmed' ? 'It’s ' + (s.cat || 'a cat') + '!' : s.note || STATUS_TEXT[s.status] || s.status;
+      var pill = { confirmed: 'Found', pending: 'Waiting', processing: 'Scanning', needs_review: 'Checking', rejected: 'No cat', failed: 'Problem' }[s.status];
+      list.appendChild(h('li', null,
+        h('span', { className: 'cb-photo-thumb' },
+          h('img', { src: url || CAT_ICON, alt: '', loading: 'lazy', className: url ? null : 'is-placeholder' })),
+        h('span', { className: 'cb-photo-text' },
+          h('strong', { text: title }),
+          h('small', null,
+            h('span', { className: 'cb-pill st-' + s.status, text: pill || s.status }),
+            ago(s.received_at)))));
+    });
+  }
+
+  function renderBoard() {
+    var board = $('board');
+    board.replaceChildren();
+    var mine = {};
+    state.players.forEach(function (p) { mine[p.id] = true; });
+    var names = {};
+    state.cats.forEach(function (c) { names[c.id] = c.name; });
+    var rows = state.leaderboard.filter(function (r) { return r.count > 0 || r.id === state.player_id; });
+    $('board-empty').hidden = rows.some(function (r) { return r.count > 0; });
+    rows.forEach(function (r) {
+      var expanded = expandedRows.has(r.id);
+      var catsList = h('ul', { className: 'cb-board-cats', hidden: !expanded || !r.cats.length });
+      r.cats.forEach(function (id) { if (names[id]) catsList.appendChild(h('li', { text: names[id] })); });
+      var button = h('button', {
+        type: 'button',
+        'aria-expanded': expanded ? 'true' : 'false',
+        onclick: function () {
+          expanded = !expanded;
+          if (expanded) expandedRows.add(r.id); else expandedRows.delete(r.id);
+          button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          catsList.hidden = !expanded || !r.cats.length;
+        }
+      },
+        h('span', { className: 'cb-rank', text: String(r.rank) }),
+        h('span', { className: 'cb-board-name' }, r.name, mine[r.id] ? h('small', { text: r.id === state.player_id ? 'you' : 'this phone' }) : null),
+        h('span', { className: 'cb-board-count', text: r.count === 1 ? '1 cat' : r.count + ' cats' }));
+      board.appendChild(h('li', { className: r.id === state.player_id ? 'is-me' : null }, button, catsList));
+    });
+  }
+
+  // ---------------------------------------------------------------- uploads
+
+  $('file-input').addEventListener('change', function (e) {
+    var files = Array.prototype.slice.call(e.target.files || []);
+    e.target.value = '';
+    if (!files.length || !state || !state.player_id) return;
+    if (files.length > MAX_BATCH) {
+      connection('You picked ' + files.length + ' photos; we are sending the first ' + MAX_BATCH + '. Send the rest next.');
+      files = files.slice(0, MAX_BATCH);
+    }
+    files.forEach(function (file) {
+      tray.push({ id: newToken(), file: file, player: state.player_id, status: 'queued', progress: 0 });
+    });
+    renderTray();
+    pump();
+  });
+
+  var active = 0;
+  function pump() {
+    while (active < 2) {
+      var next = tray.filter(function (t) { return t.status === 'queued'; })[0];
+      if (!next) break;
+      active++;
+      processItem(next).finally(function () { active--; pump(); });
+    }
+  }
+
+  async function processItem(item) {
+    try {
+      if (!item.blob) {
+        item.status = 'preparing'; renderTray();
+        Object.assign(item, await prepare(item.file));
+      }
+      var uid = await currentUserId();
+      if (!uid) throw new Error('not_signed_in');
+      item.path = uid + '/' + item.id + '.' + item.ext;
+      item.status = 'uploading'; item.progress = 0; renderTray();
+      await upload(item, function (p) { item.progress = p; renderTray(); });
+      item.status = 'submitting'; renderTray();
+      var res = await sb.rpc('submit_photo', { p_player: item.player, p_token: item.id, p_path: item.path });
+      if (res.error) throw res.error;
+      item.status = 'done'; item.error = null; renderTray();
+      refresh();
+    } catch (e) {
+      item.status = 'failed';
+      item.error = friendly(e);
+      renderTray();
+    }
+  }
+
+  function loadImage(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('decode')); };
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  // Resize to <= 1600 px JPEG in the browser (also strips location metadata). If the browser
+  // cannot decode the file (e.g. HEIC on some Android phones), send the original and let the
+  // worker convert it.
+  async function prepare(file) {
+    try {
+      var img = await loadImage(file);
+      var w = img.naturalWidth, hgt = img.naturalHeight;
+      var scale = Math.min(1, MAX_EDGE / Math.max(w, hgt));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(hgt * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(img.src);
+      var blob = await new Promise(function (r) { canvas.toBlob(r, 'image/jpeg', JPEG_QUALITY); });
+      if (!blob || blob.size < 1000) throw new Error('encode');
+      return { blob: blob, ext: 'jpg', type: 'image/jpeg', preview: URL.createObjectURL(blob) };
+    } catch (e) {
+      var m = (file.name || '').toLowerCase().match(/\.(heic|heif|jpe?g|png|webp)$/);
+      var byType = { 'image/heic': 'heic', 'image/heif': 'heif', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type];
+      var ext = m ? m[1].replace('jpeg', 'jpg') : byType;
+      if (!ext) throw new Error('This file is not a photo we can read. Try a JPEG or a screenshot of it.');
+      if (file.size > MAX_BYTES) throw new Error('That photo is too large (10 MB max).');
+      var type = { heic: 'image/heic', heif: 'image/heif', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[ext];
+      return { blob: file, ext: ext, type: type, preview: null };
+    }
+  }
+
+  // XHR (not fetch) so we can show upload progress on slow connections.
+  async function upload(item, onProgress) {
+    var session = (await sb.auth.getSession()).data.session;
+    if (!session) throw new Error('not_signed_in');
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('POST', CFG.url + '/storage/v1/object/uploads/' + item.path);
+      xhr.setRequestHeader('Authorization', 'Bearer ' + session.access_token);
+      xhr.setRequestHeader('apikey', CFG.key);
+      xhr.setRequestHeader('Content-Type', item.type);
+      xhr.setRequestHeader('x-upsert', 'false');
+      xhr.setRequestHeader('cache-control', 'max-age=3600');
+      xhr.timeout = 180000;
+      xhr.upload.onprogress = function (e) { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+      xhr.onload = function () {
+        var body = xhr.responseText || '';
+        if (xhr.status >= 200 && xhr.status < 300) return resolve();
+        // A retry of an upload that already landed: fine, submit_photo is idempotent.
+        if (xhr.status === 409 || /Duplicate|already exists/i.test(body)) return resolve();
+        var msg = body;
+        try { var j = JSON.parse(body); msg = j.message || j.error || body; } catch (e) { /* not JSON */ }
+        reject(new Error(xhr.status + ' ' + msg));
+      };
+      xhr.onerror = function () { reject(new Error('network')); };
+      xhr.ontimeout = function () { reject(new Error('network')); };
+      xhr.send(item.blob);
+    });
+  }
+
+  var TRAY_TEXT = {
+    queued: 'Waiting…',
+    preparing: 'Preparing…',
+    uploading: 'Sending…',
+    submitting: 'Almost there…',
+    done: 'Sent! In line for the cat scanner',
+    failed: 'Not sent'
+  };
+
+  function renderTray() {
+    var list = $('tray-list');
+    var visible = tray.filter(function (t) { return t.status !== 'done' || Date.now() - (t.doneAt || (t.doneAt = Date.now())) < 8000; });
+    $('tray').hidden = visible.length === 0;
+    list.replaceChildren();
+    visible.forEach(function (t) {
+      var text = h('span', { className: 'cb-tray-text' },
+        h('strong', { text: TRAY_TEXT[t.status] }),
+        t.error ? h('small', { text: t.error }) : null,
+        t.status === 'uploading'
+          ? h('span', { className: 'cb-tray-bar' }, (function () { var s = h('span'); s.style.width = Math.round(100 * t.progress) + '%'; return s; })())
+          : null);
+      var action = t.status === 'failed'
+        ? h('button', { type: 'button', className: 'cb-mini-btn', text: 'Retry', onclick: function () { t.status = 'queued'; t.error = null; renderTray(); pump(); } })
+        : t.status === 'done' ? h('span', { 'aria-hidden': 'true', text: '✓' }) : null;
+      list.appendChild(h('li', { className: t.status === 'failed' ? 'is-failed' : t.status === 'done' ? 'is-done' : null },
+        h('img', { className: 'cb-tray-thumb', src: t.preview || CAT_ICON, alt: '' }), text, action));
+    });
+    if (!trayTimer && visible.some(function (t) { return t.status === 'done'; })) {
+      trayTimer = setTimeout(function () { trayTimer = null; renderTray(); }, 8500);
+    }
+  }
+
+  window.addEventListener('beforeunload', function (e) {
+    if (tray.some(function (t) { return ['queued', 'preparing', 'uploading', 'submitting'].indexOf(t.status) !== -1; })) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  // ---------------------------------------------------------------- start
+
+  (async function init() {
+    var code = codeFromHash();
+    if (code) {
+      history.replaceState(null, '', location.pathname + location.search);
+      $('join-code').value = code;
+      await join(code);
+      return;
+    }
+    if (!(await currentUserId())) { show('join'); return; }
+    await refresh();
+  })();
+})();

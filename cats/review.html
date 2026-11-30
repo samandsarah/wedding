@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#073a35">
+  <link rel="icon" href="../assets/cat.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="cats.css">
+  <link rel="stylesheet" href="review.css">
+  <title>Cat Bingo review</title>
+</head>
+<body>
+  <header class="cb-bar">
+    <a class="cb-back" href="./">Cat Bingo <i>review</i></a>
+    <span class="rv-counts" id="counts"></span>
+  </header>
+
+  <main id="main">
+    <section class="cb-card" id="view-loading"><p>Loading…</p></section>
+
+    <section class="cb-card" id="view-login" hidden aria-labelledby="login-title">
+      <h2 id="login-title">Organizers only</h2>
+      <p>Enter the organizer code. This phone then stays signed in as an organizer.</p>
+      <form id="login-form" class="cb-form" novalidate>
+        <label for="org-code">Organizer code</label>
+        <input id="org-code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        <button type="submit" class="cb-btn">Sign in</button>
+        <p class="cb-status" id="login-status" role="status"></p>
+      </form>
+    </section>
+
+    <div id="view-review" hidden>
+      <nav class="rv-tabs" aria-label="Review sections">
+        <button type="button" data-tab="queue" aria-pressed="true">To review <b id="queue-n">0</b></button>
+        <button type="button" data-tab="recent" aria-pressed="false">Recent</button>
+        <button type="button" data-tab="cats" aria-pressed="false">Cats</button>
+        <button type="button" data-tab="players" aria-pressed="false">Players</button>
+        <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+      </nav>
+      <p class="cb-conn" id="conn" role="status" hidden></p>
+      <section class="rv-panel" id="tab-queue"></section>
+      <section class="rv-panel" id="tab-recent" hidden></section>
+      <section class="rv-panel" id="tab-cats" hidden></section>
+      <section class="rv-panel" id="tab-players" hidden></section>
+      <section class="rv-panel" id="tab-settings" hidden></section>
+    </div>
+  </main>
+
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <script src="config.js"></script>
+  <script src="review.js"></script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0c4f45">
+  <meta name="description" content="Ocean Park Cat Bingo for Sarah and Sam's wedding guests.">
+  <link rel="icon" href="../assets/cat.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="cats.css">
+  <title>Cat Bingo · Sarah &amp; Sam</title>
+</head>
+<body>
+  <a class="cb-skip" href="#main">Skip to the game</a>
+
+  <header class="cb-bar">
+    <a class="cb-back" href="../">Sarah <i>&amp;</i> Sam</a>
+    <button type="button" class="cb-chip" id="player-chip" hidden aria-haspopup="dialog">
+      <span class="cb-chip-label">Playing as</span>
+      <span id="player-chip-name"></span>
+      <span aria-hidden="true">▾</span>
+    </button>
+  </header>
+
+  <main id="main">
+    <section class="cb-hero" aria-labelledby="title">
+      <div class="cb-hero-bg" aria-hidden="true"></div>
+      <div class="cb-hero-inner">
+        <img class="cb-hero-cat" src="../assets/cat.svg" alt="" width="88" height="88">
+        <p class="cb-kicker">Ocean Park · Número Uno</p>
+        <h1 id="title">Cat Bingo</h1>
+        <p class="cb-lede">Spot the neighborhood cats, snap a photo, and collect the whole cat committee.</p>
+
+        <div id="hero-game" hidden>
+          <p class="cb-progress"><strong id="found-count">0</strong> of <span id="cat-count">0</span> cats found</p>
+          <div class="cb-meter" aria-hidden="true"><span id="meter-fill"></span></div>
+          <label class="cb-upload" id="upload-label">
+            <input type="file" id="file-input" accept="image/*" multiple>
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 4.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>
+            <span>I found a cat!</span>
+          </label>
+          <p class="cb-hint" id="upload-hint">Choose photos from your library. Picking several at once is fine.</p>
+          <p class="cb-scout" id="scout-note" hidden><strong>Scout mode.</strong> Your photos build the cat collection and wait for you on the review page. You are not on the leaderboard.</p>
+        </div>
+        <p class="cb-conn" id="conn" role="status" hidden></p>
+      </div>
+    </section>
+
+    <section class="cb-card cb-center" id="view-loading">
+      <p>Loading the cat committee…</p>
+    </section>
+
+    <section class="cb-card" id="view-join" hidden aria-labelledby="join-title">
+      <h2 id="join-title">Join the game</h2>
+      <p>Cat Bingo is for Sarah &amp; Sam’s wedding guests. Open the link we sent you, scan the QR code, or type the game code here.</p>
+      <form id="join-form" class="cb-form" novalidate>
+        <label for="join-code">Game code</label>
+        <input id="join-code" name="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+        <button type="submit" class="cb-btn">Join</button>
+        <p class="cb-status" id="join-status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="cb-card" id="view-player" hidden aria-labelledby="player-title">
+      <h2 id="player-title">Who’s playing?</h2>
+      <p>Pick a nickname. No full names needed. Brothers and sisters can each add their own player on the same phone.</p>
+      <form id="player-form" class="cb-form" novalidate>
+        <label for="player-name">Player name</label>
+        <input id="player-name" name="player-name" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" required>
+        <button type="submit" class="cb-btn">Start playing</button>
+        <p class="cb-status" id="player-status" role="status"></p>
+      </form>
+    </section>
+
+    <div id="view-game" hidden>
+      <section class="cb-tray" id="tray" hidden aria-labelledby="tray-title">
+        <h2 class="cb-h3" id="tray-title">Sending your photos</h2>
+        <ul id="tray-list" aria-live="polite"></ul>
+      </section>
+
+      <section id="notices" aria-live="polite"></section>
+
+      <section class="cb-section" aria-labelledby="committee-title">
+        <div class="cb-head">
+          <h2 id="committee-title">The cat committee</h2>
+          <p>Every cat anyone has found. Tap one for details.</p>
+        </div>
+        <ul class="cb-grid" id="cat-grid"></ul>
+        <p class="cb-empty" id="cat-empty" hidden>No cats confirmed yet. Be the first to find one!</p>
+      </section>
+
+      <section class="cb-section" aria-labelledby="photos-title">
+        <div class="cb-head">
+          <h2 id="photos-title">My photos</h2>
+          <p>Results usually arrive within a few minutes. You can close this page.</p>
+        </div>
+        <ul class="cb-photos" id="photo-list"></ul>
+        <p class="cb-empty" id="photos-empty">No photos yet. Tap <b>I found a cat!</b> to send one.</p>
+      </section>
+
+      <section class="cb-section" aria-labelledby="board-title">
+        <div class="cb-head">
+          <h2 id="board-title">Leaderboard</h2>
+          <p>One point for each different cat. Tap a player to see their cats.</p>
+        </div>
+        <ol class="cb-board" id="board"></ol>
+        <p class="cb-empty" id="board-empty" hidden>No cats confirmed yet.</p>
+      </section>
+    </div>
+
+    <details class="cb-card cb-howto" id="howto">
+      <summary>How to play</summary>
+      <ol>
+        <li>Take photos of the neighborhood cats with your normal camera.</li>
+        <li>Tap <b>I found a cat!</b> and pick the photos. Several at once is fine.</li>
+        <li>Our cat scanner works out which cat it is. Results can take a few minutes, and a human double-checks the tricky ones.</li>
+        <li>Each different cat counts once, however many photos you send.</li>
+        <li>Find a cat nobody has seen yet and you get to name it!</li>
+      </ol>
+      <p class="cb-prize"><b>Prize!</b> Whoever leads the leaderboard at Saturday dinner wins a surprise. The game stays open all weekend, so keep spotting.</p>
+      <p class="cb-small">Your collection lives in this browser, so keep coming back the same way (the same browser, or the same home-screen icon).</p>
+      <p class="cb-kind"><b>Be kind to the cats.</b> Give them space, don’t chase or pick them up, and stay out of private yards. Grown-ups, please help little players with photos.</p>
+      <p class="cb-small">We only keep the nickname you choose, your photos, and the cats found. Photos are seen only by Sam &amp; Sarah; other guests see cropped cat pictures, never your photos. Questions: <a href="mailto:samandsarah26@gmail.com">samandsarah26@gmail.com</a>.</p>
+    </details>
+  </main>
+
+  <footer class="cb-footer">
+    <a href="../">Back to the wedding weekend</a>
+    <a href="review.html" id="review-link" hidden>Organizer review</a>
+  </footer>
+
+  <dialog class="cb-dialog" id="cat-dialog" aria-labelledby="cat-dialog-title">
+    <form method="dialog" class="cb-dialog-close"><button aria-label="Close">×</button></form>
+    <div class="cb-dialog-img" id="cat-dialog-img"></div>
+    <h2 id="cat-dialog-title"></h2>
+    <p id="cat-dialog-desc"></p>
+    <dl class="cb-facts" id="cat-dialog-facts"></dl>
+  </dialog>
+
+  <dialog class="cb-dialog" id="player-dialog" aria-labelledby="player-dialog-title">
+    <form method="dialog" class="cb-dialog-close"><button aria-label="Close">×</button></form>
+    <h2 id="player-dialog-title">Who’s playing?</h2>
+    <ul class="cb-player-list" id="player-list"></ul>
+    <form id="add-player-form" class="cb-form" novalidate>
+      <label for="new-player-name">Add another player</label>
+      <input id="new-player-name" name="new-player-name" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" required>
+      <button type="submit" class="cb-btn cb-btn-light">Add player</button>
+      <p class="cb-status" id="add-player-status" role="status"></p>
+    </form>
+  </dialog>
+
+  <script src="vendor/supabase-js-2.119.0.js"></script>
+  <script src="config.js"></script>
+  <script src="cats.js"></script>
+</body>
+</html>
