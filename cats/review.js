@@ -142,15 +142,20 @@
     var meta = h('p', { className: 'rv-meta' },
       h('strong', { text: s.player || '?' }), s.scout ? h('span', { className: 'rv-scout', text: 'scout' }) : null,
       ' · ' + ago(s.received_at) + ' · ' + statusText
-      + (s.attempts > 1 ? ' · attempt ' + s.attempts : ''));
+      + (s.attempts > 1 ? ' · attempt ' + s.attempts : '') + (s.gallery_hidden ? ' · hidden from gallery' : ''));
 
     var actions = actionsFor(s, current);
+    var gallery = s.status === 'confirmed' && s.crop ? h('button', {
+      type: 'button', className: 'rv-btn alt',
+      text: s.gallery_hidden ? 'Show in cat gallery' : 'Hide from cat gallery',
+      onclick: function (e) { call('admin_set_gallery', { p_submission: s.id, p_hidden: !s.gallery_hidden }, e.currentTarget); }
+    }) : null;
     if (!compact) return h('article', { className: 'rv-item' }, photos, meta, aiLine(s), actions);
     var fix = h('button', { type: 'button', className: 'rv-btn alt', text: 'Change…' });
     actions.hidden = true;
     fix.addEventListener('click', function () { actions.hidden = !actions.hidden; });
     return h('article', { className: 'rv-item rv-compact' }, photos, meta, aiLine(s),
-      h('div', { className: 'rv-actions' }, fix), actions);
+      h('div', { className: 'rv-actions' }, fix, gallery), actions);
   }
 
   function actionsFor(s, current) {

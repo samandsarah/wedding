@@ -102,9 +102,14 @@
       <section class="cb-section" aria-labelledby="board-title">
         <div class="cb-head">
           <h2 id="board-title">Leaderboard</h2>
-          <p>One point for each different cat. Tap a player to see their cats.</p>
+          <p id="board-hint">One point for each different cat. Tap a player to see their cats.</p>
+        </div>
+        <div class="cb-switch" role="group" aria-label="Show the leaderboard for">
+          <button type="button" id="board-mode-players" aria-pressed="true">Players</button>
+          <button type="button" id="board-mode-cats" aria-pressed="false">Cats</button>
         </div>
         <ol class="cb-board" id="board"></ol>
+        <ol class="cb-board cb-catboard" id="catboard" hidden></ol>
         <p class="cb-empty" id="board-empty" hidden>No cats confirmed yet.</p>
       </section>
     </div>
@@ -117,6 +122,7 @@
         <li>Our cat scanner works out which cat it is. Results can take a few minutes, and a human double-checks the tricky ones.</li>
         <li>Each different cat counts once, however many photos you send.</li>
         <li>Find a cat nobody has seen yet and you get to name it!</li>
+        <li>Tap any cat to see everyone’s photos of it.</li>
       </ol>
       <p class="cb-prize"><b>Prize!</b> Whoever leads the leaderboard at Saturday dinner wins a surprise. The game stays open all weekend, so keep spotting.</p>
       <p class="cb-small">Your collection lives in this browser, so keep coming back the same way (the same browser, or the same home-screen icon).</p>
@@ -136,6 +142,8 @@
     <h2 id="cat-dialog-title"></h2>
     <p id="cat-dialog-desc"></p>
     <dl class="cb-facts" id="cat-dialog-facts"></dl>
+    <h3 class="cb-gallery-title">Everyone’s photos</h3>
+    <div class="cb-gallery" id="cat-dialog-gallery"></div>
   </dialog>
 
   <dialog class="cb-dialog" id="player-dialog" aria-labelledby="player-dialog-title">

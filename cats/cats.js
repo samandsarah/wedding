@@ -26,6 +26,8 @@
   var inFlight = null;
   var again = false;
   var noticeKey = '';
+  var boardMode = 'players';        // leaderboard: 'players' or 'cats'
+  var galleryToken = 0;
   var expandedRows = new Set();     // leaderboard rows the user opened
   var trayTimer = null;
 
@@ -384,8 +386,39 @@
     function fact(k, v) { facts.appendChild(h('dt', { text: k })); facts.appendChild(h('dd', { text: v })); }
     fact('You', c.found ? 'Found ✓' : 'Not yet. Keep an eye out!');
     if (c.first_finder) fact('First spotted by', c.first_finder);
-    fact('Found by', c.finders === 1 ? '1 player' : c.finders + ' players');
+    fact('Found by', plural(c.finders, 'player'));
+    fact('Photos', plural(c.photos || 0, 'photo'));
     $('cat-dialog').showModal();
+    loadGallery(c);
+  }
+
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
+  // Every confirmed photo of the cat (cropped to the cat; organizers can hide any).
+  async function loadGallery(c) {
+    var box = $('cat-dialog-gallery');
+    var token = ++galleryToken;
+    box.replaceChildren(h('p', { className: 'cb-small', text: 'Loading photos…' }));
+    var res;
+    try { res = await sb.rpc('get_cat_photos', { p_cat: c.id }); } catch (e) { res = { error: e }; }
+    if (token !== galleryToken) return;
+    if (res.error) { box.replaceChildren(h('p', { className: 'cb-small', text: 'Could not load the photos. Try again in a moment.' })); return; }
+    var photos = res.data || [];
+    await signPaths('cats', photos.map(function (p) { return p.crop; }));
+    if (token !== galleryToken) return;
+    box.replaceChildren();
+    photos.forEach(function (p) {
+      var url = signedUrl('cats', p.crop);
+      if (!url) return;
+      var fig = h('figure', null,
+        h('img', { src: url, alt: c.name + ', photo by ' + p.player, loading: 'lazy' }),
+        h('figcaption', { text: p.player }));
+      fig.addEventListener('click', function () { fig.classList.toggle('is-big'); });
+      box.appendChild(fig);
+    });
+    if (!box.children.length) {
+      box.appendChild(h('p', { className: 'cb-small', text: c.found ? 'No photos to show yet.' : 'No photos yet. Will you be the first?' }));
+    }
   }
 
   function renderNotices() {
@@ -455,6 +488,42 @@
   }
 
   function renderBoard() {
+    var cats = boardMode === 'cats';
+    $('board-mode-players').setAttribute('aria-pressed', cats ? 'false' : 'true');
+    $('board-mode-cats').setAttribute('aria-pressed', cats ? 'true' : 'false');
+    $('board-hint').textContent = cats
+      ? 'The most-photographed cats. Tap one to see everyone’s photos.'
+      : 'One point for each different cat. Tap a player to see their cats.';
+    $('board').hidden = cats;
+    $('catboard').hidden = !cats;
+    if (cats) renderCatBoard(); else renderPlayerBoard();
+  }
+
+  function renderCatBoard() {
+    var list = $('catboard');
+    list.replaceChildren();
+    var cats = state.cats.slice().sort(function (a, b) {
+      return (b.photos - a.photos) || (b.finders - a.finders) || (a.number - b.number);
+    });
+    $('board-empty').hidden = cats.length > 0;
+    var rank = 0, prev = null;
+    cats.forEach(function (c, i) {
+      if (c.photos !== prev) { rank = i + 1; prev = c.photos; }
+      list.appendChild(h('li', { className: (c.found ? 'is-found' : '') + (rank <= 3 && c.photos > 0 ? ' is-top' : '') }, h('button', {
+        type: 'button',
+        'aria-label': c.name + ': ' + plural(c.photos, 'photo') + ', found by ' + plural(c.finders, 'player'),
+        onclick: function () { openCat(c); }
+      },
+        h('span', { className: 'cb-rank', text: String(rank) }),
+        h('span', { className: 'cb-catboard-img' }, catImg(c.thumb, '')),
+        h('span', { className: 'cb-board-name' }, c.name, c.found ? h('small', { text: 'found' }) : null),
+        h('span', { className: 'cb-board-count' }, plural(c.photos, 'photo'), h('small', { text: plural(c.finders, 'player') })))));
+    });
+  }
+  $('board-mode-players').addEventListener('click', function () { boardMode = 'players'; if (state) renderBoard(); });
+  $('board-mode-cats').addEventListener('click', function () { boardMode = 'cats'; if (state) renderBoard(); });
+
+  function renderPlayerBoard() {
     var board = $('board');
     board.replaceChildren();
     var mine = {};
@@ -480,7 +549,7 @@
         h('span', { className: 'cb-rank', text: String(r.rank) }),
         h('span', { className: 'cb-board-name' }, r.name, mine[r.id] ? h('small', { text: r.id === state.player_id ? 'you' : 'this phone' }) : null),
         h('span', { className: 'cb-board-count', text: r.count === 1 ? '1 cat' : r.count + ' cats' }));
-      board.appendChild(h('li', { className: r.id === state.player_id ? 'is-me' : null }, button, catsList));
+      board.appendChild(h('li', { className: (r.id === state.player_id ? 'is-me' : '') + (r.rank <= 3 && r.count > 0 ? ' is-top' : '') }, button, catsList));
     });
   }
 
