@@ -32,6 +32,19 @@
   var expandedRows = new Set();     // leaderboard rows the user opened
   var trayTimer = null;
 
+  // Game feel (decoration only). The card is dealt face down and flips over, ring by ring from
+  // the boss, once it scrolls into view. Cats a player found since this device last looked, and
+  // newly completed bingo lines, get a celebration once; what was celebrated is kept per player
+  // in localStorage, so clearing it only means a second party.
+  var FUN = window.CatBingoFun;
+  var SEEN_PREFIX = 'catbingo.seen.';
+  var BINGO_PREFIX = 'catbingo.bingos.';
+  var DEAL_RING_MS = 170;
+  var FLIP_MS = 620;
+  var deal = { state: 'done', start: 0, doneAt: -1e9, timer: null };   // waiting -> dealing -> done
+  var gridSig = '';
+  var shownFound = null;
+
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------------------------------------------------------------- small helpers
@@ -165,9 +178,11 @@
   }
 
   function setPlayer(id) {
+    var changed = id !== playerId;
     playerId = id;
     storageSet(PLAYER_KEY, id);
     noticeKey = '';
+    if (changed) redeal();
     refresh();
   }
 
@@ -341,7 +356,7 @@
     $('player-chip-name').textContent = me ? me.name + (me.scout ? ' · scout' : '') : '';
     $('scout-note').hidden = !state.scout;
     var found = cats.filter(function (c) { return c.found; }).length;
-    $('found-count').textContent = found;
+    countTo($('found-count'), found);
     $('cat-count').textContent = cats.length;
     $('meter-fill').style.width = cats.length ? Math.round(100 * found / cats.length) + '%' : '0';
     $('review-link').hidden = state.role !== 'organizer';
@@ -370,46 +385,270 @@
     return k;
   }
 
+  function catById(id) {
+    return state ? state.cats.filter(function (x) { return x.id === id; })[0] : null;
+  }
+
   function catTile(c) {
     return h('button', {
       type: 'button',
       className: 'cb-cat' + (c.found ? ' is-found' : '') + (c.featured ? ' is-boss' : ''),
+      'data-cat': c.id,
       'aria-label': c.name + ', ' + (c.found ? 'found' : 'not found yet') + (c.featured ? ', the boss' : ''),
-      onclick: function () { openCat(c); }
+      onclick: function () {
+        if (deal.state === 'waiting') { startDeal(); return; }   // a tap on a face-down card deals
+        openCat(catById(c.id) || c);
+      }
     },
       catImg(c.thumb, ''),
       c.featured ? h('span', { className: 'cb-boss', text: 'Boss' }) : null,
       c.found ? h('span', { className: 'cb-stamp', 'aria-hidden': 'true', text: '✓' }) : null,
-      h('span', { className: 'cb-cat-name', text: c.named ? c.name : 'Mystery #' + c.number }));
+      h('span', { className: 'cb-cat-name', text: c.named ? c.name : 'Mystery #' + c.number }),
+      h('span', { className: 'cb-back', 'aria-hidden': 'true' }));
+  }
+
+  // Where every cat sits: cells[row][col] is a cat or null. The boss fills the centre (all four
+  // cells of the 2×2 block when k is even); the others fill the remaining cells row by row, the
+  // same order CSS grid auto-placement uses, so this matches what is on screen.
+  function cardLayout(cats) {
+    var boss = cats.filter(function (c) { return c.featured; })[0];
+    var k = cardSize(cats.length, !!boss);
+    var span = k % 2 ? 1 : 2;
+    var lo = (k - span) / 2;
+    var others = cats.filter(function (c) { return c !== boss; });
+    var cells = [], i = 0;
+    for (var r = 0; r < k; r++) {
+      cells.push([]);
+      for (var col = 0; col < k; col++) {
+        var centre = boss && r >= lo && r < lo + span && col >= lo && col < lo + span;
+        cells[r].push(centre ? boss : others[i++] || null);
+      }
+    }
+    return { k: k, span: span, lo: lo, boss: boss, cells: cells };
+  }
+
+  // This player's finished lines: rows, columns and both diagonals where every cell holds a cat
+  // they found. Empty cells never count, so a line needs a full set of cats.
+  function bingoLines(L) {
+    var k = L.k, out = [];
+    function check(cells, kind) {
+      if (!cells.every(function (c) { return c && c.found; })) return;
+      var ids = cells.map(function (c) { return c.id; })
+        .filter(function (id, i, all) { return all.indexOf(id) === i; });
+      out.push({ kind: kind, ids: ids, key: ids.slice().sort().join(',') });
+    }
+    for (var i = 0; i < k; i++) {
+      check(L.cells[i], 'row');
+      check(L.cells.map(function (row) { return row[i]; }), 'column');
+    }
+    check(L.cells.map(function (row, j) { return row[j]; }), 'diagonal');
+    check(L.cells.map(function (row, j) { return row[k - 1 - j]; }), 'diagonal');
+    return out;
   }
 
   function renderGrid() {
     var grid = $('cat-grid');
     var cats = state.cats;
-    grid.replaceChildren();
     grid.hidden = !cats.length;
     $('cat-empty').hidden = cats.length > 0;
-    if (!cats.length) return;
-    var boss = cats.filter(function (c) { return c.featured; })[0];
-    var k = cardSize(cats.length, !!boss);
-    var span = k % 2 ? 1 : 2;
-    var line = (k - span) / 2 + 1;   // first grid line of the centre block
-    grid.style.setProperty('--k', k);
-    var used = 0;
-    cats.forEach(function (c) {
-      var li = h('li', null, catTile(c));
-      if (c === boss) {
-        li.className = 'is-centre' + (span === 2 ? ' is-big' : '');
-        li.style.gridRow = line + ' / span ' + span;
-        li.style.gridColumn = line + ' / span ' + span;
-        used += span * span;
-      } else {
-        used += 1;
+    if (!cats.length) { grid.replaceChildren(); gridSig = ''; $('bingo-banner').hidden = true; return; }
+    var L = cardLayout(cats);
+    var lines = bingoLines(L);
+    var full = cats.length > 1 && cats.every(function (c) { return c.found; })
+      ? 'all:' + cats.map(function (c) { return c.id; }).sort().join(',') : null;
+
+    // Rebuild only when something on the card changed, so the 10-second refresh never cuts an
+    // animation short.
+    var sig = JSON.stringify([L.k, cats.map(function (c) {
+      return [c.id, c.found, c.featured, c.named ? c.name : c.number, signedUrl('cats', c.thumb)];
+    })]);
+    if (sig !== gridSig) {
+      gridSig = sig;
+      var onLine = new Set();
+      lines.forEach(function (ln) { ln.ids.forEach(function (id) { onLine.add(id); }); });
+      var mid = (L.k - 1) / 2, kids = [];
+      for (var r = 0; r < L.k; r++) {
+        for (var col = 0; col < L.k; col++) {
+          var c = L.cells[r][col];
+          var ring = Math.floor(Math.max(Math.abs(r - mid), Math.abs(col - mid)));
+          var delay = ring * DEAL_RING_MS + ((r * 7 + col * 3) % 4) * 40;
+          var li;
+          if (c && c === L.boss) {
+            if (r !== L.lo || col !== L.lo) continue;   // the rest of the boss's 2×2 block
+            li = h('li', { className: 'is-centre' + (L.span === 2 ? ' is-big' : ''), 'data-delay': 0 }, catTile(c));
+            li.style.gridRow = (L.lo + 1) + ' / span ' + L.span;
+            li.style.gridColumn = (L.lo + 1) + ' / span ' + L.span;
+          } else if (c) {
+            li = h('li', { 'data-delay': delay }, catTile(c));
+          } else {
+            li = h('li', { className: 'is-empty', 'aria-hidden': 'true', 'data-delay': delay });
+          }
+          if (c && onLine.has(c.id)) li.classList.add('is-line');
+          kids.push(li);
+        }
       }
-      grid.appendChild(li);
-    });
-    for (; used < k * k; used++) grid.appendChild(h('li', { className: 'is-empty', 'aria-hidden': 'true' }));
+      grid.style.setProperty('--k', L.k);
+      grid.replaceChildren.apply(grid, kids);
+      setDealDelays();
+      // Re-observe so a card that is already fully on screen (nothing scrolls, so the
+      // observer would never fire again) still gets dealt.
+      if (deal.state === 'waiting' && dealObserver) { dealObserver.unobserve(grid); dealObserver.observe(grid); }
+    }
+    grid.classList.toggle('is-facedown', deal.state === 'waiting');
+    grid.classList.toggle('is-dealing', deal.state === 'dealing');
+
+    var banner = $('bingo-banner');
+    var text = full ? 'Full card! Every cat found 🏆'
+      : lines.length === 1 ? 'Bingo! 🎉'
+      : lines.length ? 'Bingo × ' + lines.length + '! 🎉' : '';
+    if (banner.textContent !== text) banner.textContent = text;
+    banner.hidden = !text;
+    banner.classList.toggle('is-waiting', deal.state !== 'done');   // keeps its space, unseen
+    if (deal.state === 'done') celebrate(lines, full);
   }
+
+  // ---------------------------------------------------------------- game feel (no server calls)
+
+  function setDealDelays() {
+    var elapsed = deal.state === 'dealing' ? performance.now() - deal.start : 0;
+    Array.prototype.forEach.call($('cat-grid').children, function (li) {
+      li.style.setProperty('--d', (Number(li.getAttribute('data-delay')) - elapsed) + 'ms');
+    });
+  }
+
+  function startDeal() {
+    if (deal.state !== 'waiting') return;
+    var grid = $('cat-grid');
+    deal.state = 'dealing';
+    deal.start = performance.now();
+    setDealDelays();
+    grid.classList.remove('is-facedown');
+    grid.classList.add('is-dealing');
+    var longest = 0;
+    Array.prototype.forEach.call(grid.children, function (li) {
+      longest = Math.max(longest, Number(li.getAttribute('data-delay')));
+    });
+    clearTimeout(deal.timer);
+    deal.timer = setTimeout(function () {
+      deal.state = 'done';
+      deal.doneAt = performance.now();
+      grid.classList.remove('is-dealing');
+      var banner = $('bingo-banner');
+      banner.classList.remove('is-waiting');
+      if (banner.textContent) FUN.replay(banner, 'is-new');
+      if (state) renderGrid();
+    }, longest + FLIP_MS + 80);
+  }
+
+  // Deal the card once three quarters of it is on screen (or it fills most of the screen). Without
+  // IntersectionObserver, or with reduced motion, the card is simply shown face up.
+  var dealObserver = FUN.motion && 'IntersectionObserver' in window
+    ? new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var viewH = e.rootBounds ? e.rootBounds.height : window.innerHeight;
+        if (!e.target.children.length) return;   // not built yet: a tiny empty box is always "visible"
+        if (e.isIntersecting && (e.intersectionRatio >= 0.75 || e.intersectionRect.height >= 0.6 * viewH)) startDeal();
+      });
+    }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1] })
+    : null;
+
+  function redeal() {
+    if (!dealObserver) return;
+    var grid = $('cat-grid');
+    clearTimeout(deal.timer);
+    deal.state = 'waiting';
+    gridSig = '';
+    grid.classList.remove('is-dealing');
+    dealObserver.unobserve(grid);
+    dealObserver.observe(grid);
+  }
+  redeal();
+
+  function readSet(key) {
+    try {
+      var v = JSON.parse(storageGet(key) || 'null');
+      return Array.isArray(v) ? new Set(v) : null;
+    } catch (e) { return null; }
+  }
+  function writeSet(key, set) { storageSet(key, JSON.stringify(Array.from(set))); }
+
+  function tileOf(id) { return $('cat-grid').querySelector('[data-cat="' + id + '"]'); }   // ids are uuids
+
+  // New finds since this device last looked, then new bingo lines: each celebrated once.
+  function celebrate(lines, full) {
+    if (!state || !state.player_id) return;
+    var pid = state.player_id;
+    var me = state.players.filter(function (p) { return p.id === pid; })[0];
+
+    var seenKey = SEEN_PREFIX + pid;
+    var seen = readSet(seenKey) || new Set();
+    var fresh = state.cats.filter(function (c) { return c.found && !seen.has(c.id); });
+    // Just after the deal the new finds have only now flipped over: stamp and glow them. A find
+    // that arrives while the page is open flips over again, from grey to colour.
+    var reflip = performance.now() - deal.doneAt > 1500;
+    var stampAt = reflip ? 520 : 0;
+    fresh.forEach(function (c, i) {
+      seen.add(c.id);
+      var btn = tileOf(c.id);
+      if (!btn) return;
+      var li = btn.parentNode;
+      li.style.setProperty('--n', i * 200 + 'ms');
+      li.style.setProperty('--n2', i * 200 + stampAt + 'ms');
+      li.classList.toggle('is-reflip', reflip);
+      FUN.replay(li, 'is-new');
+      setTimeout(function () { FUN.from(btn, 30); }, i * 200 + stampAt + 60);
+    });
+    if (fresh.length) {
+      writeSet(seenKey, seen);
+      var label = function (c) { return c.named ? c.name : 'a mystery cat'; };
+      FUN.toast(fresh.length === 1 ? 'New find: ' + label(fresh[0]) + '! 🐾' : plural(fresh.length, 'new cat') + ' found! 🐾');
+      fresh.forEach(function (c) {
+        if (me && c.first_finder === me.name) FUN.toast('You were the first to spot ' + label(c) + '! 🌟');
+      });
+    }
+
+    var doneKey = BINGO_PREFIX + pid;
+    var done = readSet(doneKey) || new Set();
+    var newLines = lines.filter(function (ln) { return !done.has(ln.key); });
+    var newFull = full && !done.has(full);
+    if (!newLines.length && !newFull) return;
+    newLines.forEach(function (ln) { done.add(ln.key); });
+    if (newFull) done.add(full);
+    writeSet(doneKey, done);
+    setTimeout(function () {
+      var wave = 0;
+      newLines.forEach(function (ln) {
+        ln.ids.forEach(function (id) {
+          var btn = tileOf(id);
+          if (!btn) return;
+          btn.parentNode.style.setProperty('--w', (wave++ * 90) + 'ms');
+          FUN.replay(btn.parentNode, 'is-bingo');
+        });
+      });
+      FUN.replay($('bingo-banner'), 'is-new');
+      FUN.party(newFull ? 110 : 70);
+      if (newFull) FUN.toast('Full card! You found every cat 🏆');
+      else FUN.toast(newLines.length === 1 ? 'BINGO! You finished a ' + newLines[0].kind + '! 🎉' : 'BINGO × ' + newLines.length + '! 🎉');
+    }, fresh.length ? 900 + fresh.length * 200 : 150);
+  }
+
+  // The found counter ticks up (from 0 on arrival), then bumps.
+  function countTo(el, to) {
+    var from = shownFound == null ? 0 : shownFound;
+    shownFound = to;
+    if (!FUN.motion || from === to) { el.textContent = to; return; }
+    var t0 = performance.now(), dur = Math.min(1200, 300 + 110 * Math.abs(to - from));
+    (function step(now) {
+      var p = Math.min(1, (now - t0) / dur);
+      el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+      else if (to > from) FUN.replay(el, 'is-bump');
+    })(t0);
+  }
+
+  document.querySelector('.cb-hero-cat').addEventListener('click', function (e) {
+    FUN.replay(e.currentTarget, 'is-wiggle');
+  });
 
   function openCat(c) {
     var img = $('cat-dialog-img');
@@ -635,7 +874,7 @@
     var rank = 0, prev = null;
     cats.forEach(function (c, i) {
       if (c.photos !== prev) { rank = i + 1; prev = c.photos; }
-      list.appendChild(h('li', { className: (c.found ? 'is-found' : '') + (rank <= 3 && c.photos > 0 ? ' is-top' : '') }, h('button', {
+      list.appendChild(h('li', { className: (c.found ? 'is-found' : '') + (rank <= 3 && c.photos > 0 ? ' is-top rank-' + rank : '') }, h('button', {
         type: 'button',
         'aria-label': c.name + ': ' + plural(c.photos, 'photo') + ', found by ' + plural(c.finders, 'player'),
         onclick: function () { openCat(c); }
@@ -675,7 +914,7 @@
         h('span', { className: 'cb-rank', text: String(r.rank) }),
         h('span', { className: 'cb-board-name' }, r.name, mine[r.id] ? h('small', { text: r.id === state.player_id ? 'you' : 'this phone' }) : null),
         h('span', { className: 'cb-board-count', text: r.count === 1 ? '1 cat' : r.count + ' cats' }));
-      board.appendChild(h('li', { className: (r.id === state.player_id ? 'is-me' : '') + (r.rank <= 3 && r.count > 0 ? ' is-top' : '') }, button, catsList));
+      board.appendChild(h('li', { className: (r.id === state.player_id ? 'is-me' : '') + (r.rank <= 3 && r.count > 0 ? ' is-top rank-' + r.rank : '') }, button, catsList));
     });
   }
 
@@ -685,6 +924,7 @@
     var files = Array.prototype.slice.call(e.target.files || []);
     e.target.value = '';
     if (!files.length || !state || !state.player_id) return;
+    FUN.replay(document.querySelector('.cb-hero'), 'is-flash');   // camera-shutter flash
     if (files.length > MAX_BATCH) {
       connection('You picked ' + files.length + ' photos; we are sending the first ' + MAX_BATCH + '. Send the rest next.');
       files = files.slice(0, MAX_BATCH);

@@ -415,8 +415,162 @@ main { padding-bottom: 1rem; }
 .cb-player-list button { width: 100%; min-height: 3rem; border: 1.5px solid var(--line); border-radius: .8rem; padding: .5rem .9rem; background: var(--paper); font-weight: 800; text-align: left; cursor: pointer; }
 .cb-player-list button[aria-pressed="true"] { border-color: var(--emerald); color: #fff; background: var(--emerald); }
 
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
-}
 .cb-home span { display: inline-block; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 999px; padding: .15rem .55rem; color: #fff; background: var(--pink-deep); font: 850 .7rem var(--sans); white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
 .cb-map img { max-width: none; max-height: none; }
+
+/* ---------------------------------------------------------------- game feel (decoration only)
+   cats.js sets on the card: .is-facedown (waiting to be dealt), .is-dealing (flipping, each
+   tile delayed by --d, ring by ring from the boss); on tiles: .is-new (a new find: re-flip,
+   stamp, glow), .is-line (part of a finished bingo line), .is-bingo (the bingo wave, --w). */
+.cb-grid li { perspective: 800px; }
+.cb-cat { transition: scale .12s ease; }
+.cb-cat:active { scale: .94; }
+
+/* The card back: the cat on a gold-ringed cream disc over striped teal. */
+.cb-back {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  background:
+    url("../assets/cat.svg") center / 50% no-repeat,
+    radial-gradient(circle closest-side, var(--cream) 0 66%, var(--gold) 67% 72%, transparent 73%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .08) 0 5px, transparent 5px 10px),
+    var(--teal);
+  box-shadow: inset 0 0 0 3px var(--emerald), inset 0 0 0 5px var(--gold);
+  opacity: 0;
+  pointer-events: none;
+}
+.cb-grid.is-facedown .cb-cat { transform: rotateY(180deg); outline-color: transparent; }
+.cb-grid.is-facedown .cb-back { opacity: 1; }
+.cb-grid.is-facedown li.is-empty { opacity: 0; }
+.cb-grid.is-dealing .cb-cat { animation: cb-flip .62s var(--d, 0ms) backwards; }
+.cb-grid.is-dealing .cb-back { animation: cb-back .62s var(--d, 0ms) backwards; }
+.cb-grid.is-dealing li.is-empty { animation: cb-fade .45s var(--d, 0ms) backwards; }
+
+/* Rotate to edge-on (90°) at exactly half time, so the back can vanish then, and overshoot a
+   little on the way back for a snap. */
+@keyframes cb-flip {
+  0% { transform: rotateY(180deg) scale(.9); animation-timing-function: cubic-bezier(.45, 0, 1, 1); }
+  50% { transform: rotateY(90deg) scale(1.06); animation-timing-function: cubic-bezier(.2, .9, .3, 1.35); }
+  100% { transform: none; }
+}
+@keyframes cb-back { 0%, 50% { opacity: 1; } 50.1%, 100% { opacity: 0; } }
+@keyframes cb-fade { from { opacity: 0; transform: scale(.6); } }
+
+/* A new find: the check mark is stamped on and a gold glow pulses twice. A find that arrives
+   while the page is open (.is-reflip) first flips over again, from grey to colour. */
+.cb-grid li.is-new { position: relative; z-index: 2; }
+.cb-grid li.is-new .cb-cat { animation: cb-glow 1.2s var(--n2, 0ms) 2; }
+.cb-grid li.is-new.is-reflip .cb-cat { animation: cb-flip .7s var(--n, 0ms) backwards, cb-glow 1.2s var(--n2, 0ms) 2; }
+.cb-grid li.is-new.is-reflip .cb-back { animation: cb-back .7s var(--n, 0ms) backwards; }
+.cb-grid li.is-new .cb-stamp { animation: cb-stamp .55s var(--n2, 0ms) backwards; }
+@keyframes cb-stamp {
+  0% { opacity: 0; transform: scale(3.2) rotate(-35deg); }
+  55% { opacity: 1; transform: scale(.82) rotate(8deg); }
+  100% { transform: none; }
+}
+@keyframes cb-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(233, 196, 106, 0); }
+  35% { box-shadow: 0 0 0 4px rgba(233, 196, 106, .95), 0 0 24px 8px rgba(233, 196, 106, .65); }
+}
+
+/* Bingo lines: gold frames and a shine that sweeps across now and then. */
+.cb-grid li.is-line .cb-cat { outline-color: var(--gold); }
+.cb-grid li.is-line .cb-cat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .5) 50%, transparent 62%) 150% 0 / 250% 100% no-repeat;
+  animation: cb-shine 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes cb-shine { 0%, 62% { background-position: 150% 0; } 100% { background-position: -60% 0; } }
+.cb-grid li.is-bingo { animation: cb-hop .5s var(--w, 0ms) cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes cb-hop { 40% { transform: translateY(-14%) scale(1.08); } }
+
+.cb-bingo {
+  width: fit-content;
+  margin: 0 auto .7rem;
+  border-radius: 999px;
+  padding: .3rem 1.1rem;
+  color: var(--emerald-dark);
+  background: linear-gradient(135deg, #f3d98f, var(--gold));
+  box-shadow: 0 6px 16px rgba(208, 160, 83, .45);
+  font: 800 1.05rem var(--serif);
+  letter-spacing: .02em;
+}
+.cb-bingo.is-waiting { visibility: hidden; }
+.cb-bingo.is-new { animation: cb-pop .6s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+@keyframes cb-pop { from { opacity: 0; transform: scale(.3) rotate(-8deg); } }
+
+/* Hero: the cat wiggles hello (tap it for more), the counter ticks up and bumps, and choosing
+   photos flashes like a camera shutter. */
+.cb-hero-cat { transform-origin: 50% 85%; animation: cb-wiggle 1.1s .5s ease-in-out backwards; cursor: pointer; }
+.cb-hero-cat.is-wiggle { animation: cb-wiggle-tap .8s ease-in-out; }
+@keyframes cb-wiggle {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(-10deg); }
+  40% { transform: rotate(8deg); }
+  60% { transform: rotate(-5deg); }
+  80% { transform: rotate(2deg); }
+}
+@keyframes cb-wiggle-tap {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(-14%) rotate(-12deg); }
+  50% { transform: translateY(0) rotate(9deg); }
+  75% { transform: rotate(-4deg); }
+}
+.cb-progress strong { display: inline-block; }
+.cb-progress strong.is-bump { animation: cb-bump .5s cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes cb-bump { 45% { transform: scale(1.5); } }
+.cb-hero::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.cb-hero.is-flash::after { animation: cb-flash .5s ease-out; }
+@keyframes cb-flash { from { opacity: .8; } to { opacity: 0; } }
+
+/* Dialogs pop in. */
+.cb-dialog[open] { animation: cb-dialog-in .28s cubic-bezier(.2, 1.3, .4, 1); }
+@keyframes cb-dialog-in { from { opacity: 0; transform: translateY(14px) scale(.94); } }
+
+/* Leaderboard medals, and a crown for the leader. */
+.cb-rank { position: relative; }
+.cb-board li.rank-1 .cb-rank { color: var(--emerald-dark); background: linear-gradient(135deg, #f6dd8f, #d9a93f); }
+.cb-board li.rank-2 .cb-rank { color: var(--emerald-dark); background: linear-gradient(135deg, #f1f3f3, #bfc7c8); }
+.cb-board li.rank-3 .cb-rank { color: #fff; background: linear-gradient(135deg, #d9a477, #a8703f); }
+.cb-board li.rank-1 .cb-rank::before {
+  content: "👑";
+  position: absolute;
+  top: -.72rem;
+  left: -.3rem;
+  font-size: .95rem;
+  transform: rotate(-22deg);
+}
+
+/* Toasts and confetti (fun.js). */
+.cb-toast {
+  position: fixed;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 95;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  padding: .65rem 1.2rem;
+  color: #fff;
+  background: var(--emerald-dark);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .3);
+  font: 750 1rem/1.3 var(--sans);
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, 160%);
+  transition: transform .4s cubic-bezier(.2, 1.4, .4, 1), opacity .25s;
+  pointer-events: none;
+}
+.cb-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.cb-confetti { position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
