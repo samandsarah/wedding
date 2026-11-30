@@ -265,6 +265,8 @@
     p.appendChild(h('p', { className: 'rv-meta', text: 'A scout photographs cats for the collection without playing: '
       + 'no leaderboard row, no first-find credit or naming, and every scout photo waits in To review, '
       + 'where confirming it also makes it a reference picture for the scanner.' }));
+    p.appendChild(h('p', { className: 'rv-meta', text: 'Same person twice (two phones, or localhost and the live site)? '
+      + 'Merge the extra player into the one on the phone they will keep using. Phone codes show which players share a phone.' }));
     var list = data.player_list || [];
     if (!list.length) { p.appendChild(h('p', { className: 'rv-empty', text: 'No players yet.' })); return; }
     list.forEach(function (pl) {
@@ -285,10 +287,32 @@
         h('p', { className: 'rv-meta' }, h('strong', { text: pl.name }),
           pl.scout ? h('span', { className: 'rv-scout', text: 'scout' }) : null,
           ' · ' + pl.cats + (pl.cats === 1 ? ' cat' : ' cats') + ' · ' + pl.photos + (pl.photos === 1 ? ' photo' : ' photos')
-          + ' · joined ' + ago(pl.created_at)),
+          + ' · phone ' + pl.device + (pl.organizer_phone ? ' (organizer)' : '') + ' · active ' + ago(pl.last_at)),
         h('label', { className: 'rv-toggle', for: id }, h('span', { text: 'Scout (does not score)' }), scout),
-        form));
+        form, playerAdmin(pl, list)));
     });
+  }
+
+  function playerAdmin(pl, list) {
+    var into = h('select', { 'aria-label': 'Merge ' + pl.name + ' into' }, h('option', { value: '', text: 'Merge into…' }));
+    list.forEach(function (o) {
+      if (o.id !== pl.id) into.appendChild(h('option', { value: o.id, text: o.name + ' (phone ' + o.device + ')' }));
+    });
+    return h('div', { className: 'rv-row' }, into,
+      h('button', { type: 'button', className: 'rv-btn alt', text: 'Merge',
+        onclick: function (e) {
+          var t = list.filter(function (o) { return o.id === into.value; })[0];
+          if (!t) return;
+          if (!confirm('Merge ' + pl.name + ' into ' + t.name + '? Their photos and cats move to ' + t.name
+            + ' (phone ' + t.device + ') and ' + pl.name + ' disappears from phone ' + pl.device + '.')) return;
+          call('admin_merge_player', { p_from: pl.id, p_into: t.id }, e.currentTarget);
+        } }),
+      h('button', { type: 'button', className: 'rv-btn warn', text: 'Delete',
+        onclick: function (e) {
+          if (!confirm('Delete ' + pl.name + '? Their ' + pl.photos + ' photo(s) and ' + pl.cats
+            + ' cat(s) stop counting. This cannot be undone.')) return;
+          call('admin_delete_player', { p_player: pl.id }, e.currentTarget);
+        } }));
   }
 
   function renderSettings() {
