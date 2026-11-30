@@ -13,6 +13,7 @@
   var PLAYER_KEY = 'catbingo.player';
   var POLL_MS = 10000;
   var MAX_EDGE = 1600;
+  var LOC_KEY = 'catbingo.useLocation';
   var JPEG_QUALITY = 0.82;
   var MAX_BYTES = 10 * 1024 * 1024;
   var MAX_BATCH = 10;
@@ -316,10 +317,12 @@
     var closed = !state.uploads_open;
     $('upload-label').classList.toggle('is-disabled', closed);
     $('file-input').disabled = closed;
+    $('locopt').hidden = closed;
     $('upload-hint').textContent = closed
       ? 'Uploads are closed. Thanks for playing!'
       : 'Choose photos from your library. Picking several at once is fine.';
 
+    if (map && Date.now() - mapLoadedAt > 60000) refreshMap(false);
     renderNotices();
     renderGrid();
     renderPhotos();
@@ -390,6 +393,93 @@
     fact('Photos', plural(c.photos || 0, 'photo'));
     $('cat-dialog').showModal();
     loadGallery(c);
+  }
+
+  // ---------------------------------------------------------------- cat map (Leaflet, loaded on demand)
+
+  var map = null, mapLayer = null, mapLoadedAt = 0;
+
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'vendor/leaflet-1.9.4/leaflet.css';
+      document.head.appendChild(css);
+      var s = document.createElement('script');
+      s.src = 'vendor/leaflet-1.9.4/leaflet.js';
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error('map library')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  $('map-open').addEventListener('click', async function (e) {
+    var button = e.currentTarget;
+    button.disabled = true;
+    button.textContent = 'Loading the map…';
+    try {
+      await loadLeaflet();
+      $('cat-map').hidden = false;
+      button.hidden = true;
+      map = window.L.map('cat-map', { scrollWheelZoom: false });
+      window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+      mapLayer = window.L.layerGroup().addTo(map);
+      await refreshMap(true);
+    } catch (err) {
+      button.disabled = false;
+      button.textContent = 'Show the cat map';
+      $('map-note').hidden = false;
+      $('map-note').textContent = 'Could not load the map. Try again in a moment.';
+    }
+  });
+
+  async function refreshMap(fit) {
+    if (!map || !state) return;
+    mapLoadedAt = Date.now();
+    var res = await sb.rpc('get_map');
+    if (res.error || !res.data) return;
+    var d = res.data;
+    var byId = {};
+    state.cats.forEach(function (c) { byId[c.id] = c; });
+    await signPaths('cats', d.points.map(function (p) { return p.crop; })
+      .concat(state.cats.map(function (c) { return c.thumb; })).filter(Boolean));
+    mapLayer.clearLayers();
+    var seen = {};
+    var bounds = [];
+    d.points.forEach(function (p) {
+      var c = byId[p.cat];
+      if (!c) return;
+      // photos from the same spot fan out a few metres so every pin stays tappable
+      var key = p.lat + ',' + p.lng;
+      var n = seen[key] = (seen[key] || 0) + 1;
+      var angle = n * 2.4, r = n > 1 ? 0.00006 * Math.sqrt(n) : 0;
+      var ll = [p.lat + r * Math.sin(angle), p.lng + r * Math.cos(angle)];
+      var icon = window.L.divIcon({
+        className: 'cb-pin' + (c.found ? ' is-found' : '') + (c.featured ? ' is-boss' : ''),
+        html: h('img', { src: signedUrl('cats', c.thumb) || CAT_ICON, alt: '' }),
+        iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -18]
+      });
+      var photo = signedUrl('cats', p.crop);
+      var popup = h('div', { className: 'cb-popup' },
+        photo ? h('img', { src: photo, alt: c.name }) : null,
+        h('strong', { text: c.name }),
+        h('small', { text: 'Spotted by ' + p.player + ' · ' + ago(p.at) }),
+        h('button', { type: 'button', text: 'See all photos', onclick: function () { map.closePopup(); openCat(c); } }));
+      window.L.marker(ll, { icon: icon, title: c.name, alt: c.name }).bindPopup(popup).addTo(mapLayer);
+      bounds.push(ll);
+    });
+    $('map-note').hidden = false;
+    $('map-note').textContent = d.points.length
+      ? plural(d.points.length, 'pin') + '. Tap one to see the photo.'
+      : 'No pins yet. Photos taken with location on will appear here.';
+    if (fit) {
+      if (bounds.length) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 17 });
+      else map.setView(d.center, 15);
+    }
   }
 
   function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
@@ -563,8 +653,11 @@
       connection('You picked ' + files.length + ' photos; we are sending the first ' + MAX_BATCH + '. Send the rest next.');
       files = files.slice(0, MAX_BATCH);
     }
+    // The phone's position is asked for once per batch, only if the guest ticked the box,
+    // and only used for photos that carry no location of their own.
+    var here = $('use-location').checked ? deviceLocation() : null;
     files.forEach(function (file) {
-      tray.push({ id: newToken(), file: file, player: state.player_id, status: 'queued', progress: 0 });
+      tray.push({ id: newToken(), file: file, player: state.player_id, status: 'queued', progress: 0, here: here });
     });
     renderTray();
     pump();
@@ -580,11 +673,35 @@
     }
   }
 
+  async function photoLocation(file) {
+    try {
+      if (!window.exifr) return null;
+      var g = await window.exifr.gps(file);
+      if (g && isFinite(g.latitude) && isFinite(g.longitude) && (g.latitude || g.longitude)) {
+        return { lat: g.latitude, lng: g.longitude, source: 'photo' };
+      }
+    } catch (e) { /* no readable location */ }
+    return null;
+  }
+
+  function deviceLocation() {
+    return new Promise(function (resolve) {
+      if (!navigator.geolocation) { resolve(null); return; }
+      navigator.geolocation.getCurrentPosition(function (p) {
+        resolve(p.coords.accuracy <= 150 ? { lat: p.coords.latitude, lng: p.coords.longitude, source: 'device' } : null);
+      }, function () { resolve(null); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    });
+  }
+
+  $('use-location').checked = storageGet(LOC_KEY) === '1';
+  $('use-location').addEventListener('change', function (e) { storageSet(LOC_KEY, e.target.checked ? '1' : null); });
+
   async function processItem(item) {
     try {
       if (!item.blob) {
         item.status = 'preparing'; renderTray();
-        Object.assign(item, await prepare(item.file));
+        item.loc = (await photoLocation(item.file)) || (item.here ? await item.here : null);
+        Object.assign(item, await prepare(item.file));   // re-encoding drops all photo metadata
       }
       var uid = await currentUserId();
       if (!uid) throw new Error('not_signed_in');
@@ -592,7 +709,11 @@
       item.status = 'uploading'; item.progress = 0; renderTray();
       await upload(item, function (p) { item.progress = p; renderTray(); });
       item.status = 'submitting'; renderTray();
-      var res = await sb.rpc('submit_photo', { p_player: item.player, p_token: item.id, p_path: item.path });
+      var res = await sb.rpc('submit_photo', {
+        p_player: item.player, p_token: item.id, p_path: item.path,
+        p_lat: item.loc ? item.loc.lat : null, p_lng: item.loc ? item.loc.lng : null,
+        p_loc_source: item.loc ? item.loc.source : null
+      });
       if (res.error) throw res.error;
       item.status = 'done'; item.error = null; renderTray();
       refresh();

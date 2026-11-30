@@ -142,7 +142,12 @@
     var meta = h('p', { className: 'rv-meta' },
       h('strong', { text: s.player || '?' }), s.scout ? h('span', { className: 'rv-scout', text: 'scout' }) : null,
       ' · ' + ago(s.received_at) + ' · ' + statusText
-      + (s.attempts > 1 ? ' · attempt ' + s.attempts : '') + (s.gallery_hidden ? ' · hidden from gallery' : ''));
+      + (s.attempts > 1 ? ' · attempt ' + s.attempts : '') + (s.gallery_hidden ? ' · hidden from gallery' : ''),
+      s.lat != null ? h('a', {
+        href: 'https://www.openstreetmap.org/?mlat=' + s.lat + '&mlon=' + s.lng + '#map=18/' + s.lat + '/' + s.lng,
+        target: '_blank', rel: 'noopener',
+        text: ' · 📍 ' + (s.loc_source === 'device' ? 'phone location' : 'photo location')
+      }) : null);
 
     var actions = actionsFor(s, current);
     var gallery = s.status === 'confirmed' && s.crop ? h('button', {

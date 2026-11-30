@@ -41,6 +41,7 @@
             <span>I found a cat!</span>
           </label>
           <p class="cb-hint" id="upload-hint">Choose photos from your library. Picking several at once is fine.</p>
+          <label class="cb-locopt" id="locopt"><input type="checkbox" id="use-location"> If a photo has no location, pin it where I am now</label>
           <p class="cb-scout" id="scout-note" hidden><strong>Scout mode.</strong> Your photos build the cat collection and wait for you on the review page. You are not on the leaderboard.</p>
         </div>
         <p class="cb-conn" id="conn" role="status" hidden></p>
@@ -90,6 +91,16 @@
         <p class="cb-empty" id="cat-empty" hidden>No cats confirmed yet. Be the first to find one!</p>
       </section>
 
+      <section class="cb-section" aria-labelledby="map-title">
+        <div class="cb-head">
+          <h2 id="map-title">Where the cats hang out</h2>
+          <p>Pins come from photo locations, rounded to about 10 m. Only spots in and around Ocean Park are kept.</p>
+        </div>
+        <button type="button" class="cb-btn cb-btn-light" id="map-open">Show the cat map</button>
+        <div class="cb-map" id="cat-map" hidden></div>
+        <p class="cb-small" id="map-note" hidden></p>
+      </section>
+
       <section class="cb-section" aria-labelledby="photos-title">
         <div class="cb-head">
           <h2 id="photos-title">My photos</h2>
@@ -127,7 +138,7 @@
       <p class="cb-prize"><b>Prize!</b> Whoever leads the leaderboard at Saturday dinner wins a surprise. The game stays open all weekend, so keep spotting.</p>
       <p class="cb-small">Your collection lives in this browser, so keep coming back the same way (the same browser, or the same home-screen icon).</p>
       <p class="cb-kind"><b>Be kind to the cats.</b> Give them space, don’t chase or pick them up, and stay out of private yards. Grown-ups, please help little players with photos.</p>
-      <p class="cb-small">We only keep the nickname you choose, your photos, and the cats found. Photos are seen only by Sam &amp; Sarah; other guests see cropped cat pictures, never your photos. Questions: <a href="mailto:samandsarah26@gmail.com">samandsarah26@gmail.com</a>.</p>
+      <p class="cb-small">We only keep the nickname you choose, your photos, and the cats found. Photos are seen only by Sam &amp; Sarah; other guests see cropped cat pictures, never your photos. If a photo carries its location (or you tick the box), its cat gets a pin on the cat map, rounded to about 10 m; locations outside Ocean Park are thrown away. Questions: <a href="mailto:samandsarah26@gmail.com">samandsarah26@gmail.com</a>.</p>
     </details>
   </main>
 
@@ -159,6 +170,7 @@
   </dialog>
 
   <script src="vendor/supabase-js-2.119.0.js"></script>
+  <script src="vendor/exifr-7.1.3-lite.umd.js"></script>
   <script src="config.js"></script>
   <script src="cats.js"></script>
 </body>
