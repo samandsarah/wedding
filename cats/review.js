@@ -136,8 +136,9 @@
     var photos = h('div', { className: 'rv-photos' + (s.crop ? ' has-crop' : '') },
       img('uploads', s.path, 'Guest photo'), s.crop ? img('cats', s.crop, 'Crop') : null);
     var current = s.cats && s.cats[0];
-    var statusText = s.status === 'confirmed' && current
-      ? 'confirmed as ' + ((data.cats.filter(function (c) { return c.id === current; })[0] || {}).name || 'a merged cat')
+    var currentName = current && ((data.cats.filter(function (c) { return c.id === current; })[0] || {}).name || 'a merged cat');
+    var statusText = s.status === 'confirmed' && current ? 'confirmed as ' + currentName
+      : s.status === 'needs_review' && current ? 'needs review · counted as ' + currentName + ' until you decide'
       : s.status.replace('_', ' ');
     var meta = h('p', { className: 'rv-meta' },
       h('strong', { text: s.player || '?' }), s.scout ? h('span', { className: 'rv-scout', text: 'scout' }) : null,
