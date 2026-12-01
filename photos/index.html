@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0c4f45">
+  <meta name="description" content="Share your photos from Sarah and Sam's wedding week in Puerto Rico.">
+  <link rel="icon" href="../assets/roundel.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../cats/cats.css">
+  <link rel="stylesheet" href="photos.css">
+  <title>Share your photos · Sarah &amp; Sam</title>
+</head>
+<body>
+  <a class="cb-skip" href="#main">Skip to the photos</a>
+
+  <header class="cb-bar">
+    <a class="cb-back" href="../">Sarah <i>&amp;</i> Sam</a>
+  </header>
+
+  <main id="main">
+    <section class="cb-hero ph-hero" aria-labelledby="title">
+      <div class="cb-hero-bg" aria-hidden="true"></div>
+      <div class="cb-hero-inner">
+        <p class="cb-kicker">Wedding week · Puerto Rico</p>
+        <h1 id="title">Share your photos!</h1>
+        <p class="cb-lede">We’d love to see the wedding week through your eyes. Add your favorite photos and videos here, and come back to see what everyone has shared.</p>
+      </div>
+    </section>
+
+    <section class="cb-card ph-upload" id="upload" aria-labelledby="upload-title">
+      <h2 id="upload-title">Add photos &amp; videos</h2>
+      <div id="upload-live" hidden>
+        <p>Pick as many as you like. No app or sign-in needed, and everything arrives in full quality in our wedding album.</p>
+        <a class="cb-btn ph-upload-btn" id="upload-btn" href="#">
+          <span aria-hidden="true">＋</span> Add photos &amp; videos
+        </a>
+        <p class="ph-small">This opens our photo uploader, WedUploader. When your photos say <b>Uploaded</b>, come back to this page to see the gallery.</p>
+      </div>
+      <p class="ph-soon" id="upload-soon">Photo uploads open soon. Check back here during the wedding week!</p>
+      <p class="ph-notice"><strong>Please note:</strong> photos you add may appear in the gallery on this website, which our wedding guests can see. Please share only photos you’re happy for all our guests to see.</p>
+    </section>
+
+    <section class="cb-section ph-gallery" id="gallery" aria-labelledby="gallery-title">
+      <div class="cb-head ph-head">
+        <div>
+          <h2 id="gallery-title">Everyone’s photos</h2>
+          <p><span id="photo-count"></span> Newest first. New photos appear here shortly after they’re added.</p>
+        </div>
+        <button type="button" class="ph-refresh" id="refresh" hidden aria-label="Check for new photos">↻</button>
+      </div>
+
+      <p class="cb-status" id="gallery-loading" role="status">Loading the photos…</p>
+
+      <div class="ph-locked" id="gallery-locked" hidden>
+        <p>The gallery is for our wedding guests. Open the link we sent you, or type the guest code (the same one as Cat Bingo).</p>
+        <form id="join-form" class="cb-form" novalidate>
+          <label for="join-code">Guest code</label>
+          <input id="join-code" name="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+          <button type="submit" class="cb-btn">Show the photos</button>
+          <p class="cb-status" id="join-status" role="status"></p>
+        </form>
+        <div id="open-join" hidden>
+          <button type="button" class="cb-btn" id="open-join-btn">Show the photos</button>
+          <p class="cb-status" id="open-join-status" role="status"></p>
+        </div>
+      </div>
+
+      <div class="ph-error" id="gallery-error" hidden>
+        <p class="cb-status is-error" id="gallery-error-text" role="alert"></p>
+        <button type="button" class="cb-btn cb-btn-light" id="retry">Try again</button>
+      </div>
+
+      <p class="cb-empty" id="gallery-empty" hidden>No photos yet. Be the first to share one!</p>
+      <button type="button" class="ph-new" id="new-pill" hidden></button>
+      <ul class="ph-grid" id="grid" aria-label="Guest photos"></ul>
+      <button type="button" class="cb-btn cb-btn-light ph-more" id="more" hidden>Show more photos</button>
+      <p class="ph-small ph-videos-note" id="videos-note" hidden>Videos are saved in our album; the gallery shows photos.</p>
+    </section>
+  </main>
+
+  <a class="ph-fab" id="fab" href="#upload" hidden><span aria-hidden="true">＋</span> Add photos</a>
+
+  <footer class="cb-footer">
+    <a href="../">Back to the wedding weekend</a>
+    <a href="../recommendations/">Explore the neighborhood</a>
+    <a href="../cats/">Cat Bingo</a>
+  </footer>
+
+  <dialog class="ph-lightbox" id="lightbox" aria-label="Photo viewer">
+    <div class="ph-lb-top">
+      <p class="ph-lb-caption" id="lb-caption" aria-live="polite"></p>
+      <form method="dialog"><button class="ph-lb-close" aria-label="Close">×</button></form>
+    </div>
+    <div class="ph-lb-stage" id="lb-stage">
+      <img id="lb-img" alt="">
+    </div>
+    <div class="ph-lb-nav">
+      <button type="button" id="lb-prev" aria-label="Previous photo">‹</button>
+      <button type="button" id="lb-next" aria-label="Next photo">›</button>
+    </div>
+  </dialog>
+
+  <script src="../cats/vendor/supabase-js-2.119.0.js"></script>
+  <script src="../cats/config.js"></script>
+  <script src="config.js"></script>
+  <script src="viewer.js"></script>
+  <script src="photos.js"></script>
+</body>
+</html>

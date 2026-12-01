@@ -1,0 +1,191 @@
+{
+  "regions": [
+    {
+      "id": "ocean-park",
+      "label": "Ocean Park",
+      "default": true,
+      "intro": "Our favorite neighborhood spots and useful stops near the wedding venues."
+    },
+    {
+      "id": "old-san-juan",
+      "label": "Old San Juan",
+      "intro": "A few of our favorite places if you're heading into the historic city."
+    }
+  ],
+  "categories": [
+    {
+      "id": "landmark",
+      "label": "Wedding spot",
+      "color": "#0c4f45"
+    },
+    {
+      "id": "food",
+      "label": "Food",
+      "color": "#bc776f"
+    },
+    {
+      "id": "coffee",
+      "label": "Coffee & Bakeries",
+      "color": "#9a6a2c"
+    },
+    {
+      "id": "shopping",
+      "label": "Shopping",
+      "color": "#347b70"
+    },
+    {
+      "id": "essentials",
+      "label": "Essentials",
+      "color": "#4f7f4f"
+    },
+    {
+      "id": "activities",
+      "label": "Activities",
+      "color": "#2b6f94"
+    }
+  ],
+  "places": [
+    {
+      "id": "numero-uno",
+      "name": "Número Uno Beach House",
+      "region": "ocean-park",
+      "category": "landmark",
+      "description": "Our beachfront wedding-week home base, right on Ocean Park Beach.",
+      "address": "1 Calle Santa Ana, San Juan, PR 00911",
+      "lat": 18.45442,
+      "lng": -66.05515,
+      "enabled": true,
+      "sortOrder": 1
+    },
+    {
+      "id": "raices-urbano",
+      "name": "Raíces Urbano",
+      "region": "ocean-park",
+      "category": "landmark",
+      "description": "Saturday's dinner and dancing, on Calle Loíza.",
+      "address": "1961 Calle Loíza, San Juan, PR 00911",
+      "lat": 18.45112,
+      "lng": -66.05532,
+      "enabled": true,
+      "sortOrder": 2
+    },
+    {
+      "id": "bebos-cafe",
+      "name": "Bebo’s Café",
+      "region": "ocean-park",
+      "category": "food",
+      "favorite": true,
+      "description": "One of our favorite spots for classic Puerto Rican food. A lively, bustling dining room; there's often a line, but it usually moves quickly.",
+      "address": "1600 Calle Loíza, San Juan, PR 00911",
+      "lat": 18.45178,
+      "lng": -66.06267,
+      "enabled": true,
+      "sortOrder": 10
+    },
+    {
+      "id": "kasalta",
+      "name": "Kasalta",
+      "region": "ocean-park",
+      "category": "coffee",
+      "description": "A classic neighborhood bakery and café for pastries, coffee and sandwiches. President Obama visited in 2011 — look for his picture on the wall!",
+      "address": "1966 Calle McLeary, San Juan, PR 00911",
+      "lat": 18.45216,
+      "lng": -66.05478,
+      "enabled": true,
+      "sortOrder": 20
+    },
+    {
+      "id": "la-coffeetera",
+      "name": "La Coffeetera",
+      "region": "ocean-park",
+      "category": "coffee",
+      "description": "A nearby spot for coffee, breakfast and brunch.",
+      "address": "1950 Avenida McLeary, San Juan, PR 00911",
+      "website": "https://www.lacoffeeterapr.com/location",
+      "lat": 18.45229,
+      "lng": -66.05563,
+      "enabled": true,
+      "sortOrder": 21,
+      "mapsQuery": "La Coffeetera, 1950 Avenida McLeary, San Juan, PR 00911"
+    },
+    {
+      "id": "walgreens",
+      "name": "Walgreens",
+      "region": "ocean-park",
+      "category": "essentials",
+      "description": "Nearby pharmacy and handy stop for everyday essentials, right next to Raíces Urbano.",
+      "address": "1963 Calle Loíza, San Juan, PR 00911",
+      "lat": 18.45172,
+      "lng": -66.05496,
+      "enabled": true,
+      "sortOrder": 40
+    },
+    {
+      "id": "playero",
+      "name": "Playero",
+      "region": "ocean-park",
+      "category": "shopping",
+      "description": "A local Puerto Rican beachwear brand — shirts, hats and surf-inspired gear.",
+      "address": "1604 Calle Loíza, San Juan, PR 00911",
+      "lat": 18.45177,
+      "lng": -66.0623,
+      "enabled": false,
+      "note": "DRAFT: Sam remembered the name as 'Vaquero'; no shop by that name found (2026-11-30). Playero's Calle Loíza store (1604, same block as Bebo's) is very likely it. Set enabled: true once Sam confirms.",
+      "sortOrder": 30,
+      "website": "https://www.playero.com/home/store.locations/"
+    },
+    {
+      "id": "caficultura",
+      "name": "Caficultura",
+      "region": "old-san-juan",
+      "category": "coffee",
+      "favorite": true,
+      "description": "An amazing brunch and coffee spot we love, right by the historic entrance to Old San Juan near Plaza Colón.",
+      "address": "401 Calle San Francisco, San Juan, PR 00901",
+      "lat": 18.46651,
+      "lng": -66.11238,
+      "enabled": true,
+      "sortOrder": 10
+    },
+    {
+      "id": "el-jibarito",
+      "name": "El Jibarito",
+      "region": "old-san-juan",
+      "category": "food",
+      "favorite": true,
+      "description": "Another of our favorites for traditional, home-style Puerto Rican cooking.",
+      "address": "280 Calle del Sol, San Juan, PR 00901",
+      "lat": 18.46719,
+      "lng": -66.11448,
+      "enabled": true,
+      "sortOrder": 20
+    },
+    {
+      "id": "la-verguenza",
+      "name": "La Vergüenza",
+      "region": "old-san-juan",
+      "category": "food",
+      "description": "A great spot to sit outdoors at a picnic table, grab an empanada and a drink, and enjoy the music and dancing in the street when it's happening.",
+      "address": "280 Calle Norzagaray (at Calle de la Tanca), San Juan, PR 00901",
+      "lat": 18.46792,
+      "lng": -66.11447,
+      "enabled": true,
+      "sortOrder": 21,
+      "website": "https://laverguenzapr.com/viejo-san-juan/",
+      "mapsQuery": "La Vergüenza Puertorrican Chinchorro, 280 Calle Norzagaray, San Juan, PR 00901"
+    },
+    {
+      "id": "escambron",
+      "name": "Balneario del Escambrón (snorkeling)",
+      "region": "old-san-juan",
+      "category": "activities",
+      "description": "If you'd like to go snorkeling, this is a great beach to check out on the way toward Old San Juan. The sheltered snorkeling area, on the east side behind the old Normandie hotel, has tropical fish and sometimes sea turtles. The entrance and parking are off Avenida Muñoz Rivera. Check local water conditions before going in.",
+      "address": "Avenida Muñoz Rivera, Puerta de Tierra, San Juan, PR 00901",
+      "lat": 18.46672,
+      "lng": -66.08665,
+      "enabled": true,
+      "sortOrder": 30,
+      "mapsQuery": "Balneario El Escambrón, San Juan, Puerto Rico"
+    }
+  ]
+}

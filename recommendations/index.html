@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0c4f45">
+  <meta name="description" content="Sarah and Sam's favorite spots and handy stops around Ocean Park and Old San Juan.">
+  <link rel="icon" href="../assets/roundel.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../cats/cats.css">
+  <link rel="stylesheet" href="../cats/vendor/leaflet-1.9.4/leaflet.css">
+  <link rel="stylesheet" href="recs.css">
+  <title>Explore the neighborhood · Sarah &amp; Sam</title>
+</head>
+<body>
+  <a class="cb-skip" href="#places-list">Skip to the list</a>
+
+  <header class="cb-bar">
+    <a class="cb-back" href="../">Sarah <i>&amp;</i> Sam</a>
+  </header>
+
+  <main id="main">
+    <section class="cb-hero rc-hero" aria-labelledby="title">
+      <div class="cb-hero-bg" aria-hidden="true"></div>
+      <div class="cb-hero-inner">
+        <p class="cb-kicker">Ocean Park · Old San Juan</p>
+        <h1 id="title">Explore the neighborhood</h1>
+        <p class="cb-lede">A few of our favorite spots and handy stops around San Juan.</p>
+      </div>
+    </section>
+
+    <div class="rc-wrap">
+      <div class="rc-regions" role="tablist" aria-label="Area" id="regions"></div>
+      <p class="rc-intro" id="region-intro"></p>
+      <div class="rc-chips" role="group" aria-label="Show" id="chips"></div>
+
+      <div class="rc-layout">
+        <div class="rc-map-col">
+          <div class="rc-map" id="map" role="region" aria-label="Map of the places in the list"></div>
+          <p class="rc-map-note" id="map-note"></p>
+        </div>
+        <section class="rc-list-col" aria-labelledby="list-title">
+          <h2 class="rc-list-title" id="list-title">The list</h2>
+          <p class="cb-status" id="list-status" role="status"></p>
+          <ol class="rc-list" id="places-list"></ol>
+          <p class="cb-empty" id="list-empty" hidden></p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="cb-footer">
+    <a href="../">Back to the wedding weekend</a>
+    <a href="../photos/">Share your photos</a>
+  </footer>
+
+  <script src="../cats/vendor/leaflet-1.9.4/leaflet.js"></script>
+  <script src="recs.js"></script>
+</body>
+</html>

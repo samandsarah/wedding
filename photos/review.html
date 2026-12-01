@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#073a35">
+  <link rel="icon" href="../assets/roundel.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../cats/cats.css">
+  <link rel="stylesheet" href="photos.css">
+  <title>Photo review · Sarah &amp; Sam</title>
+</head>
+<body>
+  <header class="cb-bar">
+    <a class="cb-back" href="./">Guest photos <i>review</i></a>
+  </header>
+
+  <main id="main">
+    <section class="cb-card" id="view-loading"><p>Loading…</p></section>
+
+    <section class="cb-card" id="view-login" hidden aria-labelledby="login-title">
+      <h2 id="login-title">Organizers only</h2>
+      <p>Enter the organizer code (the same one as the Cat Bingo review). This phone then stays signed in as an organizer.</p>
+      <form id="login-form" class="cb-form" novalidate>
+        <label for="org-code">Organizer code</label>
+        <input id="org-code" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        <button type="submit" class="cb-btn">Sign in</button>
+        <p class="cb-status" id="login-status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="ph-admin" id="view-review" hidden aria-label="Guest photo review">
+      <p class="ph-sync" id="sync" role="status"></p>
+      <label class="ph-toggle"><input type="checkbox" id="auto"> Publish new photos straight away (no review)</label>
+      <nav class="ph-tabs" aria-label="Photo lists" id="tabs">
+        <button type="button" data-tab="pending" aria-selected="true">Waiting <b data-n="pending">0</b></button>
+        <button type="button" data-tab="published" aria-selected="false">In the gallery <b data-n="published">0</b></button>
+        <button type="button" data-tab="hidden" aria-selected="false">Hidden <b data-n="hidden">0</b></button>
+        <button type="button" data-tab="skipped" aria-selected="false">Not shown <b data-n="skipped">0</b></button>
+      </nav>
+      <div class="ph-bulk" id="bulk"></div>
+      <p class="cb-status" id="status" role="status"></p>
+      <p class="cb-empty" id="empty" hidden></p>
+      <ul class="ph-grid ph-admin-grid" id="grid"></ul>
+      <button type="button" class="cb-btn cb-btn-light ph-more" id="more" hidden>Show more</button>
+    </section>
+  </main>
+
+  <footer class="cb-footer">
+    <a href="./">Guest photo page</a>
+    <a href="../cats/review.html">Cat Bingo review</a>
+  </footer>
+
+  <dialog class="ph-lightbox" id="lightbox" aria-label="Photo viewer">
+    <div class="ph-lb-top">
+      <p class="ph-lb-caption" id="lb-caption" aria-live="polite"></p>
+      <form method="dialog"><button class="ph-lb-close" aria-label="Close">×</button></form>
+    </div>
+    <div class="ph-lb-stage" id="lb-stage">
+      <img id="lb-img" alt="">
+    </div>
+    <div class="ph-lb-nav">
+      <button type="button" id="lb-prev" aria-label="Previous photo">‹</button>
+      <button type="button" id="lb-hide" class="ph-lb-act" hidden>Hide</button>
+      <button type="button" id="lb-pub" class="ph-lb-act" hidden>Publish</button>
+      <button type="button" id="lb-next" aria-label="Next photo">›</button>
+    </div>
+  </dialog>
+
+  <script src="../cats/vendor/supabase-js-2.119.0.js"></script>
+  <script src="../cats/config.js"></script>
+  <script src="viewer.js"></script>
+  <script src="review.js"></script>
+</body>
+</html>

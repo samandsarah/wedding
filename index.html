@@ -31,6 +31,8 @@
       <a href="#weekend">Weekend</a>
       <a href="#places">Places</a>
       <a href="#travel">Travel</a>
+      <a href="recommendations/">Explore</a>
+      <a href="photos/">Photos</a>
       <a href="#attire">Attire</a>
       <a href="#questions">FAQs</a>
       <a href="install.html">Add to phone</a>
@@ -172,11 +174,23 @@
       </aside>
     </section>
 
+    <section class="section photos-home" id="photos" aria-labelledby="photos-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">Your photos</p><h2 id="photos-title">The week, through<br>your eyes</h2></div>
+        <p>Took a photo you love? Add it to our shared album, with no app or sign-in needed, and come back to see what everyone else has captured.</p>
+      </div>
+      <div class="photo-strip" id="photo-strip" hidden><ul aria-label="Recent guest photos"></ul></div>
+      <div class="photo-actions">
+        <a class="pill" href="photos/">Share your photos</a>
+        <a class="pill pill-light" href="photos/#gallery">See the gallery</a>
+      </div>
+    </section>
+
     <section class="section travel" id="travel" aria-labelledby="travel-title">
       <div class="section-heading"><div><p class="eyebrow">Travel</p><h2 id="travel-title">Getting there</h2></div></div>
       <div class="info-grid">
         <article><span class="info-icon">✈</span><h3>From the airport</h3><p>Número Uno is about a 10-minute Uber, rideshare, or taxi from Luis Muñoz Marín International Airport (SJU). The city also runs a free bus from the airport to Ocean Park.</p></article>
-        <article><span class="info-icon">→</span><h3>Around Ocean Park</h3><p>The neighborhood is very walkable. Calle Loíza and the nearby streets have plenty of restaurants, coffee shops, bars, pharmacies, and small shops, and our weekend venues are only a short walk apart.</p></article>
+        <article><span class="info-icon">→</span><h3>Around Ocean Park</h3><p>The neighborhood is very walkable. Calle Loíza and the nearby streets have plenty of restaurants, coffee shops, bars, pharmacies, and small shops, and our weekend venues are only a short walk apart.</p><a class="map-link" href="recommendations/">Our favorite spots nearby <span aria-hidden="true">→</span></a></article>
       </div>
     </section>
 
@@ -216,5 +230,6 @@
     <p>Guest details last updated November 8, 2026</p>
   </footer>
   <script src="app.js"></script>
+  <script src="photos/strip.js" defer></script>
 </body>
 </html>

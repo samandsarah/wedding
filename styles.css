@@ -365,6 +365,14 @@ h2 { margin: 0; font: 500 clamp(2.7rem, 5vw, 4.8rem)/.93 var(--serif); letter-sp
 .cat-note .cat-kicker { color: var(--pink-deep); font: 850 .62rem var(--mono); letter-spacing: .12em; text-transform: uppercase; }
 .cat-note .cat-bingo { margin-top: .7rem; color: var(--pink-deep); font-size: .88rem; }
 
+.photos-home { padding-top: 5rem; padding-bottom: 5rem; }
+.photo-strip { overflow-x: auto; margin: -.5rem -2rem 1rem; overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.photo-strip ul { display: flex; gap: .7rem; width: max-content; margin: 0; padding: .5rem 2rem 1.6rem; list-style: none; }
+.photo-strip a { display: block; width: 10.5rem; aspect-ratio: 1; overflow: hidden; border-radius: 1rem; background: var(--cream); box-shadow: 0 8px 24px rgba(7, 58, 53, .12); }
+.photo-strip img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo-actions { display: flex; flex-wrap: wrap; gap: .8rem; }
+.photo-actions .pill-light { min-height: 3.1rem; border-color: var(--line); }
+
 .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.3rem; }
 .info-grid article { border-top: 4px solid var(--pink); padding: 1.3rem 1rem 0 0; }
 .info-icon { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; margin-bottom: 1.8rem; border-radius: 50%; color: #fff; background: var(--emerald); font-weight: 900; }
@@ -481,6 +489,10 @@ footer p { margin: 0; }
   .status { display: inline-flex; margin-top: .55rem; }
   .place-grid, .info-grid, .attire { grid-template-columns: 1fr; }
   .place-card { min-height: 21rem; }
+  .photos-home { padding-top: 3.5rem; padding-bottom: 3.5rem; }
+  .photo-strip { margin: -.5rem -1.25rem .8rem; }
+  .photo-strip ul { padding: .5rem 1.25rem 1.6rem; }
+  .photo-strip a { width: 8.5rem; }
   .cat-note { grid-template-columns: 1fr; text-align: center; }
   .cat-note img { margin: 0 auto; }
   .info-grid { gap: 2.7rem; }
