@@ -35,9 +35,32 @@
       <a href="photos/">Photos</a>
       <a href="#attire">Attire</a>
       <a href="#questions">FAQs</a>
-      <a href="install.html">Add to phone</a>
     </nav>
   </header>
+
+  <details class="site-menu" id="site-menu">
+    <summary><span class="menu-button"><span class="menu-bars" aria-hidden="true"><i></i></span><span class="menu-word when-closed">Menu</span><span class="menu-word when-open">Close</span></span></summary>
+    <nav class="menu-panel" aria-label="Menu">
+      <p class="menu-heading">On this page</p>
+      <ul class="menu-sections">
+        <li><a href="#weekend">Schedule</a></li>
+        <li><a href="#places">Venues</a></li>
+        <li><a href="#travel">Getting there</a></li>
+        <li><a href="#attire">What to wear</a></li>
+        <li><a href="#questions">Questions</a></li>
+        <li><a href="#top">Back to top</a></li>
+      </ul>
+      <p class="menu-heading">More for guests</p>
+      <ul class="menu-pages">
+        <li><a href="recommendations/">Explore the neighborhood<small>A map of our favorite spots</small></a></li>
+        <li><a href="photos/">Photos<small>Share yours and see everyone’s</small></a></li>
+        <li hidden data-launch><a href="songs/">Build the playlist<small>Suggest songs for the DJ</small></a></li>
+        <li hidden data-launch><a href="requests/">Song requests<small>Live at Saturday’s dinner</small></a></li>
+        <li hidden data-launch><a href="cats/">Cat Bingo<small>Collect the whole cat committee</small></a></li>
+        <li><a href="install.html">Add to your phone<small>Keep the schedule one tap away</small></a></li>
+      </ul>
+    </nav>
+  </details>
 
   <main id="main">
     <section class="hero" id="top">
@@ -141,6 +164,7 @@
             <p class="venue">Raíces Urbano · 1961 Calle Loíza</p>
             <p>Passed appetizers, a Puerto Rican dinner, open bar, DJ, and dancing until close at midnight.</p>
             <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Raices+Urbano+1961+Calle+Loiza+San+Juan+Puerto+Rico">Open in Maps <span aria-hidden="true">↗</span></a>
+            <a class="map-link" href="songs/" hidden data-launch>Suggest songs for the DJ <span aria-hidden="true">→</span></a>
           </div>
         </article>
       </div>
@@ -150,6 +174,46 @@
           <div class="event-time word"><span>Morning</span></div><div class="track"><i></i></div>
           <div class="event-copy"><div class="event-title"><h3>Farewell coffee &amp; breakfast</h3><span class="status pending">Details soon</span></div><p class="venue">Número Uno or nearby</p><p>An optional, casual chance to say goodbye before departures. We will share the exact plan here.</p></div>
         </article>
+      </div>
+    </section>
+
+    <section class="section guide" id="more" aria-labelledby="more-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">While you’re here</p><h2 id="more-title">More for<br>the weekend</h2></div>
+        <p data-prelaunch>A map of the neighborhood, our shared photo album, and a shortcut to keep this page on your phone.</p>
+        <p hidden data-launch>A map of the neighborhood, our shared photo album, the DJ’s playlist, and a cat game with a prize.</p>
+      </div>
+      <div class="guide-grid">
+        <a class="guide-card" href="recommendations/">
+          <span class="guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg></span>
+          <span class="guide-copy"><strong>Explore the neighborhood</strong><span>Our favorite food, coffee and shopping spots, plus a snorkeling beach, on a map of Ocean Park and Old San Juan.</span></span>
+          <span class="guide-go" aria-hidden="true">→</span>
+        </a>
+        <a class="guide-card" href="photos/">
+          <span class="guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h3l1.5-2.5h7L17 8.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.4"/></svg></span>
+          <span class="guide-copy"><strong>Share your photos</strong><span>Add your photos to our shared album, and come back to see what everyone else has captured.</span></span>
+          <span class="guide-go" aria-hidden="true">→</span>
+        </a>
+        <a class="guide-card" href="songs/" hidden data-launch>
+          <span class="guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span>
+          <span class="guide-copy"><strong>Build the playlist</strong><span>What gets you on the dance floor? Suggest songs for our DJ before Saturday.</span></span>
+          <span class="guide-go" aria-hidden="true">→</span>
+        </a>
+        <a class="guide-card" href="requests/" hidden data-launch>
+          <span class="guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 6.4a5.6 5.6 0 0 1 5.6 5.6"/></svg></span>
+          <span class="guide-copy"><strong>Song requests</strong><span>At Saturday’s dinner, ask the DJ for a song or bump up someone else’s request.</span></span>
+          <span class="guide-go" aria-hidden="true">→</span>
+        </a>
+        <a class="guide-card" href="cats/" hidden data-launch>
+          <span class="guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l3.6 2.6a8 8 0 0 1 6.8 0L19 5v7a7 7 0 0 1-14 0z"/><path d="M9.5 12.2v.6M14.5 12.2v.6M11.2 15.3l.8.6.8-.6"/></svg></span>
+          <span class="guide-copy"><strong>Cat Bingo</strong><span>Photograph the neighborhood cats and collect the whole committee.</span></span>
+          <span class="guide-go" aria-hidden="true">→</span>
+        </a>
+        <a class="guide-card" href="install.html">
+          <span class="guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.6h2"/></svg></span>
+          <span class="guide-copy"><strong>Add to your phone</strong><span>Put this page on your home screen so the schedule is always one tap away.</span></span>
+          <span class="guide-go" aria-hidden="true">→</span>
+        </a>
       </div>
     </section>
 
@@ -170,7 +234,7 @@
       </div>
       <aside class="cat-note">
         <img src="assets/cat.svg" alt="" width="92" height="92">
-        <div><p class="cat-kicker">Lucy &amp; company</p><h3>The neighborhood cat committee</h3><p>Número Uno has a small cast of resident and neighborhood cats. Lucy is the boss; a few others patrol the little cul-de-sac after dark. We’ll keep cat treats in the help-yourself goodies basket if you make a new friend.</p><p class="cat-bingo"><strong>Cat bingo:</strong> the first guest to send us a photo of the full cat committee gets a prize.</p></div>
+        <div><p class="cat-kicker">Lucy &amp; company</p><h3>The neighborhood cat committee</h3><p>Número Uno has a small cast of resident and neighborhood cats. Lucy is the boss; a few others patrol the little cul-de-sac after dark. We’ll keep cat treats in the help-yourself goodies basket if you make a new friend.</p><p class="cat-bingo" data-prelaunch><strong>Cat bingo:</strong> the first guest to send us a photo of the full cat committee gets a prize.</p><p class="cat-bingo" hidden data-launch><strong>Cat bingo:</strong> photograph the cats and collect the whole committee at <a href="cats/">samandsarah.us/cats</a>. Whoever leads the leaderboard at Saturday dinner wins a surprise prize.</p></div>
       </aside>
     </section>
 
@@ -211,6 +275,8 @@
         <details><summary>Will you already be married?<span>+</span></summary><p>Yep! We got married in a small family ceremony in Cambridge in July. Puerto Rico is the big, relaxed celebration with our wider circle of family and friends.</p></details>
         <details><summary>What should I bring on Saturday?<span>+</span></summary><p>Swimwear, sandals, and whatever you like for a beach day. Leave time to change before sunset cocktails and dinner.</p></details>
         <details><summary>Does it get buggy on the beach?<span>+</span></summary><p>It can get a little buggy on the beach in the evening. We’ll have bug spray on hand, and light pants are a good option if you’d like a little more coverage.</p></details>
+        <details><summary>Where should we eat or get coffee nearby?<span>+</span></summary><p>We put our favorite food, coffee and shopping spots, plus a snorkeling beach, on a map: <a href="recommendations/">explore the neighborhood</a>.</p></details>
+        <details><summary>How do I share my photos?<span>+</span></summary><p>Add them to our shared album at <a href="photos/">samandsarah.us/photos</a>. No app or sign-in is needed, and it is also where you can see what everyone else has captured.</p></details>
         <details><summary>Are the times final?<span>+</span></summary><p>Friday evening and Saturday dinner are planned. Beach-day, Sunset Encore, and Sunday times are still being finalized; check this page again before traveling.</p></details>
         <details><summary>Who can help with RSVP or lodging questions?<span>+</span></summary><p>Email us at <a href="mailto:samandsarah26@gmail.com">samandsarah26@gmail.com</a>, or reach out to either of us directly.</p></details>
       </div>

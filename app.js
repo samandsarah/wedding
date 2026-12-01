@@ -51,6 +51,38 @@
     selectDay(liveDay || 'saturday', false);
   }
 
+  // The header stays on screen and turns into a slim solid bar once the page is scrolled.
+  var root = document.documentElement;
+  root.classList.add('js');
+  var markScrolled = function () { root.classList.toggle('scrolled', window.scrollY > 24); };
+  markScrolled();
+  window.addEventListener('scroll', markScrolled, { passive: true });
+
+  // Menu: the <details> opens and closes by itself; this closes it on a tap outside, on Escape,
+  // and after a link in it is chosen.
+  var menu = document.getElementById('site-menu');
+  if (menu) {
+    var menuButton = menu.querySelector('summary');
+    var closeMenu = function (returnFocus) {
+      if (!menu.open) return;
+      menu.open = false;
+      if (returnFocus && menuButton) menuButton.focus();
+    };
+    document.addEventListener('click', function (event) {
+      if (!menu.open) return;
+      var target = event.target;
+      var link = target.closest ? target.closest('a') : null;
+      // target === menu is a tap on the dimmed page behind the panel.
+      if (target === menu || !menu.contains(target) || link) closeMenu(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeMenu(true);
+    });
+    menu.addEventListener('focusout', function (event) {
+      if (event.relatedTarget && !menu.contains(event.relatedTarget)) closeMenu(false);
+    });
+  }
+
   var countdown = document.getElementById('countdown');
   if (countdown) {
     var start = new Date('2026-12-04T18:00:00-04:00');
