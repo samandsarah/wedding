@@ -426,8 +426,9 @@ main { padding-bottom: 1rem; }
 .cb-cat { transition: scale .12s ease; }
 .cb-cat:active { scale: .94; }
 
-/* The card back: the cat on a gold-ringed cream disc over striped teal. */
-.cb-back {
+/* The card back: the cat on a gold-ringed cream disc over striped teal. Scoped to the grid:
+ * .cb-back is also the header's "Sarah & Sam" link. */
+.cb-grid .cb-back {
   position: absolute;
   inset: 0;
   z-index: 5;
