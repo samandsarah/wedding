@@ -1,6 +1,9 @@
-// Guest photo uploads. Paste the WedUploader album link (https://weduploader.com/upload/...)
-// between the quotes to switch on the "Add photos & videos" button. Leave it empty and the page
-// says uploads open soon instead of showing a button that goes nowhere.
+// Guest photos on /photos.
+//   uploads:  true shows the "Add photos" button (the site's own uploader, for joined guests).
+//             false shows "uploads open soon" instead: the switch to pause uploading.
+//   driveUrl: optional link to a Google Drive folder for videos and full-size originals
+//             (https://drive.google.com/drive/folders/...). Empty hides that line.
 window.WEDDING_PHOTOS = {
-  uploaderUrl: ''
+  uploads: true,
+  driveUrl: ''
 };

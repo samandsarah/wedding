@@ -1,10 +1,11 @@
 /* Guest photo page (/photos) for Sarah & Sam's wedding.
  *
- * Uploading goes to WedUploader (link in config.js), which saves originals to our Google Drive.
- * The gallery below shows small, sanitized copies that the photos worker makes from that folder.
- * It is for joined guests only (same Supabase session as Cat Bingo and the playlist): the
- * photos_feed RPC checks membership, and images come from a private bucket through signed URLs
- * that expire after an hour. Uploading never depends on the gallery loading.
+ * Uploading is the site's own (upload.js): joined guests send shrunken photos to a private
+ * bucket, and a worker at home collects them and makes the gallery copies. The gallery below shows
+ * those small, sanitized copies. Both are for joined guests only (same Supabase session as Cat
+ * Bingo and the playlist): the photos_feed RPC checks membership, and images come from a private
+ * bucket through signed URLs that expire after an hour. config.js can switch uploading off and
+ * can add a Google Drive link for videos and originals.
  */
 (function () {
   'use strict';
@@ -16,20 +17,36 @@
   var POLL_MS = 90000;
   var $ = function (id) { return document.getElementById(id); };
 
-  // ---------------------------------------------------------------- upload card (no server needed)
+  // ---------------------------------------------------------------- upload card
 
-  var uploader = String(PH.uploaderUrl || '').trim();
-  var uploadOk = /^https:\/\/(www\.)?weduploader\.com\/[A-Za-z0-9/_\-]+\/?$/.test(uploader);
-  if (uploadOk) {
-    $('upload-btn').href = uploader;
-    $('upload-live').hidden = false;
-    $('upload-soon').hidden = true;
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (entries) {
-        $('fab').hidden = entries[0].isIntersecting;
-      }, { rootMargin: '0px 0px -40% 0px' }).observe($('upload'));
-    }
+  var uploadsOn = PH.uploads !== false;
+  var driveUrl = String(PH.driveUrl || '').trim();
+  var driveOk = /^https:\/\/drive\.google\.com\/drive\/(u\/\d\/)?folders\/[A-Za-z0-9_\-]+(\?[A-Za-z0-9=&_\-]*)?$/.test(driveUrl);
+  var joined = null;            // null until the gallery has answered
+  var uploadInView = true;
+  if (driveOk) { $('drive-link').href = driveUrl; $('drive-note').hidden = false; }
+
+  // What the upload card shows: the button for joined guests, a pointer to the guest code for
+  // everyone else, or "open soon" while uploading is switched off in config.js.
+  function showUpload() {
+    $('upload-soon').hidden = uploadsOn;
+    $('upload-live').hidden = !(uploadsOn && joined === true);
+    $('upload-locked').hidden = !(uploadsOn && joined === false);
+    $('fab').hidden = !(uploadsOn && joined === true) || uploadInView;
   }
+  function setJoined(v) { joined = v; showUpload(); }
+  showUpload();
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      uploadInView = entries[0].isIntersecting;
+      showUpload();
+    }, { rootMargin: '0px 0px -40% 0px' }).observe($('upload'));
+  }
+  $('unlock-btn').addEventListener('click', function () {
+    $('gallery').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var field = $('join-form').hidden ? $('open-join-btn') : $('join-code');
+    setTimeout(function () { try { field.focus({ preventScroll: true }); } catch (e) { field.focus(); } }, 450);
+  });
 
   // ---------------------------------------------------------------- helpers
 
@@ -147,7 +164,7 @@
     while (grid.children.length > items.length) grid.removeChild(grid.lastChild);
     countText();
     $('more').hidden = !more;
-    $('videos-note').hidden = !items.length;
+    $('videos-note').hidden = !items.length || !driveOk;
     view(items.length ? 'grid' : 'empty');
     viewer.refresh();
   }
@@ -170,6 +187,7 @@
       showError(friendly(res.error));
       return;
     }
+    setJoined(true);
     await sign(res.data.photos.map(function (p) { return p.thumb; }));
     items = res.data.photos.slice();
     more = res.data.more;
@@ -281,6 +299,7 @@
   }
 
   async function showLocked() {
+    setJoined(false);
     var open = await codeOptional();
     $('join-form').hidden = open;
     $('open-join').hidden = !open;
@@ -338,6 +357,26 @@
     url: function (p, size) { return urlFor(size === 'preview' ? p.preview : p.thumb); },
     label: function (p, i) { return 'Shared ' + when(p.at) + ' · ' + (i + 1) + ' of ' + Math.max(total, items.length); }
   });
+
+  // ---------------------------------------------------------------- uploading
+
+  // After a batch is sent the worker needs a little while to collect it; look for the new photos
+  // a few times instead of making the guest refresh.
+  var afterTimers = [];
+  if (sb && uploadsOn) {
+    window.WeddingPhotoUpload.create({
+      sb: sb, cfg: CFG, h: h,
+      elements: { input: $('file-input'), label: $('upload-label'), tray: $('tray'), list: $('tray-list'),
+                  status: $('upload-status'), notes: $('upload-notes') },
+      onSent: function () {
+        afterTimers.forEach(clearTimeout);
+        afterTimers = [20000, 45000, 90000, 180000].map(function (ms) {
+          return setTimeout(function () { checkNew().then(function () { if (waiting.length && !items.length) $('new-pill').click(); }); }, ms);
+        });
+      },
+      onLocked: function () { showLocked(); }
+    });
+  }
 
   // ---------------------------------------------------------------- start
 

@@ -179,3 +179,16 @@
 }
 .ph-lb-nav .ph-lb-act { width: auto; min-width: 6rem; border-radius: 999px; padding: 0 1.1rem; font-size: .95rem; font-weight: 800; background: var(--emerald); }
 .ph-lb-nav #lb-hide { background: #8f3b33; }
+
+/* The site's own uploader (upload.js). The tray reuses the Cat Bingo tray styles. */
+.ph-upload-btn { position: relative; cursor: pointer; }
+.ph-upload-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ph-upload-btn:focus-within { outline: 3px solid var(--gold); outline-offset: 3px; }
+.ph-upload-btn.is-disabled { opacity: .5; cursor: not-allowed; }
+.ph-upload-status { margin: 0 0 .5rem; font-weight: 700; color: var(--emerald); }
+.ph-upload-status:empty, #upload-notes:empty { display: none; }
+.ph-tray { padding: 0; margin: 0 0 .8rem; }
+.ph-tray-blank { display: block; }
+.ph-tray-ok { color: var(--teal); font-weight: 900; font-size: 1.2rem; }
+.ph-tray li.ph-tray-more { display: block; border-style: dashed; color: var(--ink-soft); font-size: .86rem; text-align: center; }
+#upload-locked p { margin-top: 0; }

@@ -9,7 +9,7 @@
   <link rel="icon" href="../assets/roundel.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="stylesheet" href="../cats/cats.css">
-  <link rel="stylesheet" href="photos.css">
+  <link rel="stylesheet" href="photos.css?v=1201">
   <title>Share your photos · Sarah &amp; Sam</title>
 </head>
 <body>
@@ -25,20 +25,29 @@
       <div class="cb-hero-inner">
         <p class="cb-kicker">Wedding week · Puerto Rico</p>
         <h1 id="title">Share your photos!</h1>
-        <p class="cb-lede">We’d love to see the wedding week through your eyes. Add your favorite photos and videos here, and come back to see what everyone has shared.</p>
+        <p class="cb-lede">We’d love to see the wedding week through your eyes. Add your favorite photos here, and come back to see what everyone has shared.</p>
       </div>
     </section>
 
     <section class="cb-card ph-upload" id="upload" aria-labelledby="upload-title">
-      <h2 id="upload-title">Add photos &amp; videos</h2>
+      <h2 id="upload-title">Add your photos</h2>
       <div id="upload-live" hidden>
-        <p>Pick as many as you like. No app or sign-in needed, and everything arrives in full quality in our wedding album.</p>
-        <a class="cb-btn ph-upload-btn" id="upload-btn" href="#">
-          <span aria-hidden="true">＋</span> Add photos &amp; videos
-        </a>
-        <p class="ph-small">This opens our photo uploader, WedUploader. When your photos say <b>Uploaded</b>, come back to this page to see the gallery.</p>
+        <p>Pick as many as you like, straight from your phone. No app needed.</p>
+        <label class="cb-btn ph-upload-btn" id="upload-label">
+          <input type="file" id="file-input" accept="image/*" multiple>
+          <span aria-hidden="true">＋</span> Add photos
+        </label>
+        <p class="cb-status ph-upload-status" id="upload-status" role="status" aria-live="polite"></p>
+        <div class="cb-tray ph-tray" id="tray" hidden><ul id="tray-list"></ul></div>
+        <p class="ph-small" id="upload-notes"></p>
+        <p class="ph-small">Photos only. Keep this page open until each one says <b>Sent</b>; they appear in the gallery below about a minute later.</p>
+        <p class="ph-small" id="drive-note" hidden>Have videos, or want to send full-size originals? <a id="drive-link" href="#" rel="noopener">Add them to our Google Drive album</a> (you’ll need a Google account).</p>
       </div>
-      <p class="ph-soon" id="upload-soon">Photo uploads open soon. Check back here during the wedding week!</p>
+      <div id="upload-locked" hidden>
+        <p>Photo sharing is for our wedding guests. Enter the guest code first (the same one as Cat Bingo), then add your photos here.</p>
+        <button type="button" class="cb-btn ph-upload-btn" id="unlock-btn">Enter the guest code</button>
+      </div>
+      <p class="ph-soon" id="upload-soon" hidden>Photo uploads open soon. Check back here during the wedding week!</p>
       <p class="ph-notice"><strong>Please note:</strong> photos you add may appear in the gallery on this website, which our wedding guests can see. Please share only photos you’re happy for all our guests to see.</p>
     </section>
 
@@ -76,7 +85,7 @@
       <button type="button" class="ph-new" id="new-pill" hidden></button>
       <ul class="ph-grid" id="grid" aria-label="Guest photos"></ul>
       <button type="button" class="cb-btn cb-btn-light ph-more" id="more" hidden>Show more photos</button>
-      <p class="ph-small ph-videos-note" id="videos-note" hidden>Videos are saved in our album; the gallery shows photos.</p>
+      <p class="ph-small ph-videos-note" id="videos-note" hidden>Videos are saved in our Google Drive album; the gallery shows photos.</p>
     </section>
   </main>
 
@@ -104,8 +113,9 @@
 
   <script src="../cats/vendor/supabase-js-2.119.0.js"></script>
   <script src="../cats/config.js"></script>
-  <script src="config.js"></script>
+  <script src="config.js?v=1201"></script>
   <script src="viewer.js"></script>
-  <script src="photos.js"></script>
+  <script src="upload.js?v=1201"></script>
+  <script src="photos.js?v=1201"></script>
 </body>
 </html>
