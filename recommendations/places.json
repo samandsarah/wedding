@@ -129,8 +129,7 @@
       "address": "1604 Calle Loíza, San Juan, PR 00911",
       "lat": 18.45177,
       "lng": -66.0623,
-      "enabled": false,
-      "note": "DRAFT: Sam remembered the name as 'Vaquero'; no shop by that name found (2026-11-30). Playero's Calle Loíza store (1604, same block as Bebo's) is very likely it. Set enabled: true once Sam confirms.",
+      "enabled": true,
       "sortOrder": 30,
       "website": "https://www.playero.com/home/store.locations/"
     },
