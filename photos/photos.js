@@ -42,10 +42,14 @@
       showUpload();
     }, { rootMargin: '0px 0px -40% 0px' }).observe($('upload'));
   }
-  $('unlock-btn').addEventListener('click', function () {
+  // With the guest code switched off (Review -> Settings) one tap opens the album; otherwise the
+  // button leads to the code field in the gallery section.
+  var codeFree = false;
+  $('unlock-btn').addEventListener('click', function (e) {
+    if (codeFree) { join('', $('unlock-status'), e.currentTarget); return; }
     $('gallery').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    var field = $('join-form').hidden ? $('open-join-btn') : $('join-code');
-    setTimeout(function () { try { field.focus({ preventScroll: true }); } catch (e) { field.focus(); } }, 450);
+    var field = $('join-code');
+    setTimeout(function () { try { field.focus({ preventScroll: true }); } catch (e2) { field.focus(); } }, 450);
   });
 
   // ---------------------------------------------------------------- helpers
@@ -299,10 +303,16 @@
   }
 
   async function showLocked() {
-    setJoined(false);
     var open = await codeOptional();
+    codeFree = open;
     $('join-form').hidden = open;
     $('open-join').hidden = !open;
+    if (open) {
+      $('upload-locked-text').textContent = 'Photo sharing is for our wedding guests. Open the album first, then add your photos here.';
+      $('unlock-btn').textContent = 'Open the album';
+      $('gallery-locked-text').textContent = 'The gallery is for our wedding guests. Tap below to see what everyone has shared.';
+    }
+    setJoined(false);
     view('locked');
   }
 
