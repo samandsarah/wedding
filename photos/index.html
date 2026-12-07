@@ -9,7 +9,7 @@
   <link rel="icon" href="../assets/roundel.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="stylesheet" href="../cats/cats.css">
-  <link rel="stylesheet" href="photos.css?v=1203">
+  <link rel="stylesheet" href="photos.css?v=1206">
   <title>Share your photos · Sarah &amp; Sam</title>
 </head>
 <body>
@@ -41,7 +41,6 @@
         <div class="cb-tray ph-tray" id="tray" hidden><ul id="tray-list"></ul></div>
         <p class="ph-small" id="upload-notes"></p>
         <p class="ph-small">Photos only. Keep this page open until each one says <b>Sent</b>; they appear in the gallery below about a minute later.</p>
-        <p class="ph-small" id="drive-note" hidden>Have videos, or want to send full-size originals? <a id="drive-link" href="#" rel="noopener">Add them to our Google Drive album</a> (you’ll need a Google account).</p>
       </div>
       <div id="upload-locked" hidden>
         <p id="upload-locked-text">Photo sharing is for our wedding guests. Enter the guest code first (the same one as Cat Bingo), then add your photos here.</p>
@@ -49,6 +48,10 @@
         <p class="cb-status" id="unlock-status" role="status"></p>
       </div>
       <p class="ph-soon" id="upload-soon" hidden>Photo uploads open soon. Check back here during the wedding week!</p>
+      <div class="ph-drive" id="drive-note" hidden>
+        <a class="cb-btn cb-btn-light ph-drive-btn" id="drive-link" href="#" target="_blank" rel="noopener"><span aria-hidden="true">＋</span> Add videos</a>
+        <p class="ph-small">Videos and full-size originals go in our Google Drive album (you’ll need a Google account).</p>
+      </div>
       <p class="ph-notice"><strong>Please note:</strong> photos you add may appear in the gallery on this website, which our wedding guests can see. Please share only photos you’re happy for all our guests to see.</p>
       <p class="ph-notice" id="retention-note"><strong>Not here forever:</strong> after the wedding weekend we’ll take the photos off this website and move them to a Google Drive album that we’ll share with our guests.</p>
     </section>
@@ -115,7 +118,7 @@
 
   <script src="../cats/vendor/supabase-js-2.119.0.js"></script>
   <script src="../cats/config.js"></script>
-  <script src="config.js?v=1202"></script>
+  <script src="config.js?v=1206"></script>
   <script src="viewer.js"></script>
   <script src="upload.js?v=1202"></script>
   <script src="photos.js?v=1202"></script>

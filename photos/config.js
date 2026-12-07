@@ -5,5 +5,5 @@
 //             (https://drive.google.com/drive/folders/...). Empty hides that line.
 window.WEDDING_PHOTOS = {
   uploads: true,
-  driveUrl: ''
+  driveUrl: 'https://drive.google.com/drive/folders/1CXOaYIF5LtTRmdROGruRFkvIwMXbl09E'
 };
